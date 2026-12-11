@@ -1,4 +1,4 @@
-import { ElkApi } from "@/elk-api";
+import { ElkApi, ElkNode } from "@/elk-api";
 import { NumberNode, calcDimensions, sortNodesTs } from "@/tsAlgo";
 import { catchSchemaErrors, EditorError } from "@/validation";
 import {
@@ -11,6 +11,14 @@ import {
 } from "graphql-js-tree";
 import { getTokenAtPosition, IPosition } from "graphql-language-service";
 const ctx: Worker = self as any;
+
+/**
+ * Module-level singleton: the GWT ELK worker is expensive to construct and
+ * registers its layout algorithms on init, so it must be created exactly once
+ * per worker context instead of on every layout request.
+ */
+const elk = new ElkApi();
+
 export interface RelativeNumberConnection {
   source?: NumberNode;
   target?: NumberNode;
@@ -69,6 +77,30 @@ export type WorkerEvents = {
   };
 };
 
+/**
+ * Robustly turn ANY thrown value into a string for the error reply. Worker
+ * replies only carry strings, and a non-`Error` throw (e.g. an ELK GWT
+ * exception object) must never be dropped: dropping it leaves the main-thread
+ * promise unsettled forever, with no console trace anywhere.
+ */
+const serializeError = (error: unknown): string => {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (typeof error === "object" && error !== null) {
+    const maybeMessage = (error as { message?: unknown }).message;
+    if (typeof maybeMessage === "string") {
+      return maybeMessage;
+    }
+    try {
+      return JSON.stringify(error);
+    } catch {
+      // circular or non-serializable payload — fall through to String()
+    }
+  }
+  return String(error);
+};
+
 const receive =
   <T extends keyof WorkerEvents>(
     key: T,
@@ -78,33 +110,37 @@ const receive =
   ) =>
   (message: MessageEvent) => {
     const m = message.data;
-    if (m.event === key)
-      try {
-        const data = fn(m);
-        if (typeof data === "object" && "then" in data) {
-          data.then((r) => {
-            postMessage({
-              data: r,
-              event: key,
-              id: m.id,
-            });
-          });
-        } else {
+    if (m.event !== key) {
+      return;
+    }
+    const fail = (error: unknown) => {
+      console.error(`[validation-worker] "${key}" failed:`, error);
+      postMessage({
+        error: serializeError(error),
+        event: key,
+        id: m.id,
+      });
+    };
+    try {
+      const data = fn(m);
+      if (typeof data === "object" && "then" in data) {
+        data.then((r) => {
           postMessage({
-            data,
+            data: r,
             event: key,
             id: m.id,
           });
-        }
-      } catch (error: unknown) {
-        if (error instanceof Error) {
-          postMessage({
-            error: error.message,
-            event: key,
-            id: m.id,
-          });
-        }
+        }, fail);
+      } else {
+        postMessage({
+          data,
+          event: key,
+          id: m.id,
+        });
       }
+    } catch (error: unknown) {
+      fail(error);
+    }
   };
 
 ctx.addEventListener("message", (message) => {
@@ -147,7 +183,6 @@ ctx.addEventListener("message", (message) => {
   )(message);
   receive("simulateSort", (args) => {
     const sorted = sortNodesTs(args);
-    const elk = new ElkApi();
     return elk
       .layout(
         {
@@ -178,20 +213,31 @@ ctx.addEventListener("message", (message) => {
         }
       )
       .then((v) => {
+        // Index ELK children and result nodes by id ONCE instead of
+        // Array.find per node / per connection end. First-occurrence
+        // semantics match Array.find exactly.
+        const elkChildrenById = new Map<string, ElkNode>();
+        v.children?.forEach((c) => {
+          if (c.id !== undefined && !elkChildrenById.has(c.id)) {
+            elkChildrenById.set(c.id, c);
+          }
+        });
         const elkNodes: NumberNode[] = sorted.numberNodes.map((nn) => ({
           ...nn,
-          x:
-            (v.children?.find((c) => c.id === nn.id)?.x || nn.x) +
-            nn.width / 2.0,
-          y:
-            (v.children?.find((c) => c.id === nn.id)?.y || nn.y) +
-            nn.height / 2.0,
+          x: (elkChildrenById.get(nn.id)?.x || nn.x) + nn.width / 2.0,
+          y: (elkChildrenById.get(nn.id)?.y || nn.y) + nn.height / 2.0,
         }));
         // storeCoordinates(elkNodes, sorted.connections, 20, 0.03);
+        const elkNodesById = new Map<string, NumberNode>();
+        elkNodes.forEach((el) => {
+          if (!elkNodesById.has(el.id)) {
+            elkNodesById.set(el.id, el);
+          }
+        });
         const relativeConnections = sorted.connections.map((connection) => {
           return {
-            source: elkNodes.find((el) => el.id === connection.source),
-            target: elkNodes.find((el) => el.id === connection.target),
+            source: elkNodesById.get(connection.source),
+            target: elkNodesById.get(connection.target),
             connectionType: connection.connectionType,
           };
         });

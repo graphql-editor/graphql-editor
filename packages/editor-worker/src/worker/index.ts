@@ -4,6 +4,61 @@ import type { WorkerEvents } from "@/worker/validation.worker";
 const ValidationWorker = new Worker(
   new URL("./validation.worker.js", import.meta.url)
 );
+console.debug("[graphql-editor-worker] validation worker constructed");
+
+type WorkerReply = {
+  event: keyof WorkerEvents;
+  id?: string;
+  data?: unknown;
+  error?: string;
+};
+
+const resolvers = new Map<
+  string,
+  {
+    resolve: (value: unknown) => void;
+    reject: (reason: string) => void;
+  }
+>();
+
+ValidationWorker.addEventListener(
+  "message",
+  (message: MessageEvent<WorkerReply>) => {
+    const reply = message.data;
+    if (!reply || typeof reply.id !== "string") {
+      return;
+    }
+    const resolver = resolvers.get(reply.id);
+    if (!resolver) {
+      return;
+    }
+    resolvers.delete(reply.id);
+    if (reply.error !== undefined) {
+      resolver.reject(reply.error);
+    } else {
+      resolver.resolve(reply.data);
+    }
+  }
+);
+
+// A worker that fails to load or crashes must never leave in-flight requests
+// pending forever — that failure mode is silent on the page console.
+ValidationWorker.addEventListener("error", (event: ErrorEvent) => {
+  console.error(
+    "[graphql-editor-worker] validation worker failed:",
+    event.message || event
+  );
+  resolvers.forEach(({ reject }) =>
+    reject("[graphql-editor-worker] validation worker failed")
+  );
+  resolvers.clear();
+});
+ValidationWorker.addEventListener("messageerror", (event: MessageEvent) => {
+  console.error(
+    "[graphql-editor-worker] validation worker sent an unparseable message",
+    event
+  );
+});
 
 const send = <T extends keyof WorkerEvents>(
   key: T,
@@ -11,25 +66,11 @@ const send = <T extends keyof WorkerEvents>(
 ): Promise<WorkerEvents[T]["returned"]> => {
   return new Promise((resolve, reject) => {
     const id = Math.random().toString(8);
+    resolvers.set(id, {
+      resolve: resolve as (value: unknown) => void,
+      reject,
+    });
     ValidationWorker.postMessage({ ...data, event: key, id });
-    ValidationWorker.addEventListener(
-      "message",
-      (
-        message: MessageEvent<
-          { event: T; data: WorkerEvents[T]["returned"] } & {
-            error?: string;
-            id?: string;
-          }
-        >
-      ) => {
-        if (message.data.error) {
-          reject(message.data.error);
-        }
-        if (message.data.event === key && message.data.id === id) {
-          resolve(message.data.data);
-        }
-      }
-    );
   });
 };
 

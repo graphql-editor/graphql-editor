@@ -1,4 +1,3 @@
-//@ts-ignore
 import { Worker } from "@qix/elkjs-patched/lib/elk-worker";
 
 export type LayoutOptions = Record<string, string>;
@@ -86,106 +85,146 @@ export type ElkLayoutOptionDescription = {
   targets?: string[];
 } & ElkCommonDescription;
 
-export class ElkApi {
+/**
+ * RPC envelope sent to the in-process GWT ELK worker:
+ * `{ data: { id, cmd, ...payload } }`, dispatched via `worker.dispatcher`.
+ */
+export type ElkWorkerRequest = {
+  data: { id: number; cmd: string } & Record<string, unknown>;
+};
+
+/**
+ * Answer envelope posted back by the worker. Either a payload (`data`)
+ * or a GWT-style serialized exception (`error`).
+ */
+export type ElkWorkerResponse =
+  | { id: number; data: unknown; error?: undefined }
+  | { id: number; error: ElkGwtError; data?: undefined };
+
+/** GWT-style nested exception carrier (shape varies with minification). */
+export interface ElkGwtException {
+  cause?: { backingJsObject?: ElkGwtError };
+  backingJsObject?: ElkGwtError;
+}
+
+export interface ElkGwtError {
+  __java$exception?: ElkGwtException;
+  cause?: ElkGwtError;
+  message?: string;
+}
+
+type PendingRequest = {
+  resolve: (result: unknown) => void;
+  reject: (error: ElkGwtError) => void;
+};
+
+/**
+ * Minimal typed surface actually consumed by `validation.worker.ts`.
+ */
+export interface ElkLayoutApi {
+  layout(graph: ElkNode, args?: ElkLayoutArguments): Promise<ElkNode>;
+}
+
+export class ElkApi implements ElkLayoutApi {
   private readonly worker: Worker;
   private id = 0;
-  private readonly resolvers: Record<
-    number,
-    (error: any, result?: any) => void
-  > = {};
+  private readonly resolvers = new Map<number, PendingRequest>();
   private initialized = false;
+  private initPromise?: Promise<void>;
 
   constructor() {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     this.worker = new Worker();
-    this.worker.onmessage = (
-      answer: MessageEvent<{ id: number; error?: any; data?: any }>
-    ) => {
-      const json = answer.data;
-      const resolver = this.resolvers[json.id];
+    this.worker.onmessage = (answer: { data: unknown }) => {
+      const json = answer.data as ElkWorkerResponse;
+      const resolver = this.resolvers.get(json.id);
       if (resolver) {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-        delete this.resolvers[json.id];
+        this.resolvers.delete(json.id);
         if (json.error) {
-          resolver(json.error);
+          this.convertGwtStyleError(json.error);
+          resolver.reject(json.error);
         } else {
-          resolver(undefined, json.data);
+          resolver.resolve(json.data);
         }
       }
     };
   }
 
-  public async layout(graph: ElkNode, args?: ElkLayoutArguments) {
+  public async layout(
+    graph: ElkNode,
+    args?: ElkLayoutArguments
+  ): Promise<ElkNode> {
     const layoutOptions = args?.layoutOptions ?? {};
     const logging = args?.logging ?? false;
     const measureExecutionTime = args?.measureExecutionTime ?? false;
 
-    if (!this.initialized) {
-      await this.init();
-    }
+    await this.ensureInitialized();
 
-    return this.run("layout", {
+    return this.run<ElkNode>("layout", {
       graph,
       layoutOptions,
       options: {
         logging,
         measureExecutionTime,
       },
-    }) as Promise<ElkNode>;
-  }
-
-  public async knownLayoutAlgorithms() {
-    if (!this.initialized) {
-      await this.init();
-    }
-
-    return this.run("algorithms") as Promise<ElkLayoutAlgorithmDescription[]>;
-  }
-
-  public async knownLayoutOptions() {
-    if (!this.initialized) {
-      await this.init();
-    }
-
-    return this.run("options") as Promise<ElkLayoutOptionDescription[]>;
-  }
-
-  public async knownLayoutCategories() {
-    if (!this.initialized) {
-      await this.init();
-    }
-
-    return this.run("categories") as Promise<ElkLayoutCategoryDescription[]>;
-  }
-
-  private async init() {
-    await this.run("register", { algorithms: ["layered"] });
-    this.initialized = true;
-  }
-
-  private async run(
-    cmd: string,
-    options: Record<string, any> = {}
-  ): Promise<any> {
-    const id = this.id++;
-    const message = { data: { id, cmd, ...options } };
-
-    return new Promise((resolve, reject) => {
-      this.resolvers[id] = (error: any, result: any) => {
-        if (error) {
-          this.convertGwtStyleError(error);
-          reject(error);
-        } else {
-          resolve(result);
-        }
-      };
-
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-      (this.worker as any).dispatcher.dispatch(message);
     });
   }
 
-  private convertGwtStyleError(error: Record<string, any> | undefined) {
+  public async knownLayoutAlgorithms(): Promise<
+    ElkLayoutAlgorithmDescription[]
+  > {
+    await this.ensureInitialized();
+
+    return this.run<ElkLayoutAlgorithmDescription[]>("algorithms");
+  }
+
+  public async knownLayoutOptions(): Promise<ElkLayoutOptionDescription[]> {
+    await this.ensureInitialized();
+
+    return this.run<ElkLayoutOptionDescription[]>("options");
+  }
+
+  public async knownLayoutCategories(): Promise<
+    ElkLayoutCategoryDescription[]
+  > {
+    await this.ensureInitialized();
+
+    return this.run<ElkLayoutCategoryDescription[]>("categories");
+  }
+
+  private async ensureInitialized(): Promise<void> {
+    if (!this.initialized && !this.initPromise) {
+      this.initPromise = this.init().catch((error: unknown) => {
+        // allow retrying registration after a failed init
+        this.initPromise = undefined;
+        throw error;
+      });
+    }
+    return this.initPromise ?? Promise.resolve();
+  }
+
+  private async init() {
+    await this.run<void>("register", { algorithms: ["layered"] });
+    this.initialized = true;
+  }
+
+  private run<T>(
+    cmd: string,
+    options: Record<string, unknown> = {}
+  ): Promise<T> {
+    const id = this.id++;
+    const message: ElkWorkerRequest = { data: { id, cmd, ...options } };
+
+    return new Promise<T>((resolve, reject) => {
+      this.resolvers.set(id, {
+        resolve: (result) => resolve(result as T),
+        reject,
+      });
+
+      this.worker.dispatcher.dispatch(message);
+    });
+  }
+
+  private convertGwtStyleError(error?: ElkGwtError) {
     if (!error) {
       return;
     }
@@ -198,7 +237,6 @@ export class ElkApi {
       // Hence, the version below only works for the non-minified version.
       // However, as the minified stack trace is not of much use anyway, one
       // should switch the used version for debugging in such a case.
-      // eslint-disable-next-line @typescript-eslint/prefer-optional-chain
       if (javaException.cause && javaException.cause.backingJsObject) {
         error.cause = javaException.cause.backingJsObject;
         this.convertGwtStyleError(error.cause);

@@ -62,11 +62,26 @@ export const sortNodesTs = ({
 }: WorkerEvents["simulateSort"]["args"]) => {
   let exisitingNodes = 0;
   let modifiedNodes = 0;
+  // Index-based lookups, built once per pass. First-occurrence semantics
+  // match Array.find exactly (set only when the key is still absent).
+  const existingNodesById = new Map<string, NumberNode>();
+  // The stringify equality decision is preserved, but each existing node's
+  // parserField is stringified ONCE per pass here instead of being
+  // re-stringified for every incoming node inside the loop below. Two JSON
+  // strings of the same object are equal iff the objects stringify equal,
+  // so comparing cached strings yields the identical modifiedNodes count.
+  const existingParserFieldJsonById = new Map<string, string>();
+  existingNumberNodes?.forEach((enn) => {
+    if (!existingNodesById.has(enn.id)) {
+      existingNodesById.set(enn.id, enn);
+      existingParserFieldJsonById.set(enn.id, JSON.stringify(enn.parserField));
+    }
+  });
   const numberNodes = nodes.map((n) => {
-    const existingNode = existingNumberNodes?.find((enn) => enn.id === n.id);
+    const existingNode = existingNodesById.get(n.id);
     if (existingNode) {
       exisitingNodes += 1;
-      if (JSON.stringify(existingNode.parserField) !== JSON.stringify(n)) {
+      if (existingParserFieldJsonById.get(n.id) !== JSON.stringify(n)) {
         modifiedNodes += 1;
       }
     }
@@ -106,38 +121,49 @@ export const sortNodesTs = ({
     } as NumberNode;
   });
   const connections: NumberConnection[] = [];
+  // `connections` starts empty and is only appended to below, so a Set of
+  // "source->target" keys is exactly equivalent to the connections.find
+  // existence checks it replaces (O(1) instead of O(connections)).
+  const connectionPairKeys = new Set<string>();
+  const hasConnectionPair = (source: string, target: string) =>
+    connectionPairKeys.has(`${source}->${target}`);
+  const pushConnection = (connection: NumberConnection) => {
+    connections.push(connection);
+    connectionPairKeys.add(`${connection.source}->${connection.target}`);
+  };
+  // Name-based lookups used by idempotentInsert, indexed once per pass with
+  // first-occurrence semantics (identical to nodes.find(...)).
+  const extensionTypeKeys = Object.keys(TypeExtension);
+  const firstNodeByName = new Map<string, ParserField>();
+  const firstNonExtensionNodeByName = new Map<string, ParserField>();
+  for (const node of nodes) {
+    if (!firstNodeByName.has(node.name)) {
+      firstNodeByName.set(node.name, node);
+    }
+    if (
+      !extensionTypeKeys.includes(node.data.type) &&
+      !firstNonExtensionNodeByName.has(node.name)
+    ) {
+      firstNonExtensionNodeByName.set(node.name, node);
+    }
+  }
   const idempotentInsert = (n: ParserField, tname: string) => {
-    const relatedNode = nodes.find(
-      (n) =>
-        n.name === tname && !Object.keys(TypeExtension).includes(n.data.type)
-    );
+    const relatedNode = firstNonExtensionNodeByName.get(tname);
     const interfaces = n.interfaces.map((interfaceName) =>
-      nodes.find((n) => n.name === interfaceName)
+      firstNodeByName.get(interfaceName)
     );
     const baseNodeForExtension =
-      Object.keys(TypeExtension).includes(n.data.type) &&
-      nodes.find(
-        (baseNode) =>
-          n.name === baseNode.name &&
-          !Object.keys(TypeExtension).includes(baseNode.data.type)
-      );
+      extensionTypeKeys.includes(n.data.type) &&
+      firstNonExtensionNodeByName.get(n.name);
     if (relatedNode) {
       if (relatedNode.id === n.id) return;
-      if (
-        connections.find(
-          (c) => c.source === n.id && c.target === relatedNode.id
-        )
-      ) {
+      if (hasConnectionPair(n.id, relatedNode.id)) {
         return;
       }
-      if (
-        connections.find(
-          (c) => c.source === relatedNode.id && c.target === n.id
-        )
-      ) {
+      if (hasConnectionPair(relatedNode.id, n.id)) {
         return;
       }
-      connections.push({
+      pushConnection({
         source: n.id,
         target: relatedNode.id,
       });
@@ -145,46 +171,30 @@ export const sortNodesTs = ({
     for (const interfaceNode of interfaces) {
       if (interfaceNode) {
         if (interfaceNode.id === n.id) return;
-        if (
-          connections.find(
-            (c) => c.source === n.id && c.target === interfaceNode.id
-          )
-        ) {
+        if (hasConnectionPair(n.id, interfaceNode.id)) {
           return;
         }
-        if (
-          connections.find(
-            (c) => c.source === interfaceNode.id && c.target === n.id
-          )
-        ) {
+        if (hasConnectionPair(interfaceNode.id, n.id)) {
           return;
         }
-        connections.push({
+        pushConnection({
           source: n.id,
-          target: interfaceNode?.id,
+          target: interfaceNode.id,
           connectionType: "interface",
         });
       }
     }
     if (baseNodeForExtension) {
       if (baseNodeForExtension.id === n.id) return;
-      if (
-        connections.find(
-          (c) => c.source === n.id && c.target === baseNodeForExtension.id
-        )
-      ) {
+      if (hasConnectionPair(n.id, baseNodeForExtension.id)) {
         return;
       }
-      if (
-        connections.find(
-          (c) => c.source === baseNodeForExtension.id && c.target === n.id
-        )
-      ) {
+      if (hasConnectionPair(baseNodeForExtension.id, n.id)) {
         return;
       }
-      connections.push({
+      pushConnection({
         source: n.id,
-        target: baseNodeForExtension?.id,
+        target: baseNodeForExtension.id,
         connectionType: "extend",
       });
     }
@@ -205,8 +215,8 @@ export const sortNodesTs = ({
     removedAdded > 1
       ? 1
       : removedAdded === 1
-      ? 1 / numberNodes.length
-      : modifyAlpha;
+        ? 1 / numberNodes.length
+        : modifyAlpha;
 
   const retAlpha = a;
 
