@@ -52,7 +52,7 @@
     "typescript-eslint": "^8.75.0"
   },
   "dependencies": {
-    "@aexol-studio/styling-system": "^0.2.26",
+    "@aexol-studio/styling-system": "^0.3.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@qix/elkjs-patched": "^0.8.0-patch3",
