@@ -21,6 +21,8 @@ import {
 } from "graphql-language-service";
 import { PassedSchema } from "@/Models";
 import { EditorError } from "graphql-editor-worker/lib/validation";
+import { SchemaEditorApi } from "./use-schema-services";
+import { emptyLocation, locToRange } from "./utils";
 
 export type SchemaServicesOptions = {
   schema?: PassedSchema;
@@ -62,7 +64,12 @@ export const useGqlServices = (options: SchemaServicesOptions = {}) => {
   const [internalCodeErrors, setInternalCodeErrors] = React.useState<
     EditorError[]
   >([]);
-  const [decorationIds, setDecorationIds] = React.useState<string[]>([]);
+  // The decoration id list is pure delta bookkeeping for monaco's
+  // deltaDecorations — it never drives rendering — so it lives in a ref:
+  // listing it as an effect dep would re-run the decoration pass on every
+  // id update (monaco mints new ids each pass → feedback loop), and the
+  // state version pointlessly re-rendered the editor on every pass.
+  const decorationIdsRef = React.useRef<string[]>([]);
   const [monacoRef, setMonaco] = React.useState<typeof monaco | null>(null);
   const { theme } = useTheme();
   const languageService = React.useMemo(
@@ -82,11 +89,9 @@ export const useGqlServices = (options: SchemaServicesOptions = {}) => {
           },
         },
       }),
-    [
-      options.schema?.libraries,
-      options.schema?.code,
-      options.sharedLanguageService,
-    ]
+    // options.schema subsumes the .libraries/.code members: every schema
+    // change produces a new PassedSchema object (spread pattern in callers).
+    [options.schema, options.sharedLanguageService]
   );
 
   React.useEffect(() => {
@@ -176,9 +181,16 @@ export const useGqlServices = (options: SchemaServicesOptions = {}) => {
       };
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
     return () => {};
+    // Provider registration must re-run when the language service is
+    // recreated (schema change); otherwise completion/definition/hover
+    // providers would keep serving diagnostics from a STALE service.
+    // The remaining omitted reads (options.select, selectedNodeId.name) are
+    // consumer callbacks / live cursor-event reads — adding them would
+    // re-register ALL providers on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    languageService,
     editorRef,
     monacoRef,
     options.keyboardShortcuts,
@@ -191,16 +203,15 @@ export const useGqlServices = (options: SchemaServicesOptions = {}) => {
 
   React.useEffect(() => {
     if (internalCodeErrors && editorRef && monacoRef) {
-      setDecorationIds(
-        monacoSetDecorations(theme)({
-          codeErrors: internalCodeErrors,
-          decorationIds,
-          m: monacoRef,
-          monacoGql: editorRef,
-        })
-      );
+      const newDecorationIds = monacoSetDecorations(theme)({
+        codeErrors: internalCodeErrors,
+        decorationIds: decorationIdsRef.current,
+        m: monacoRef,
+        monacoGql: editorRef,
+      });
+      decorationIdsRef.current = newDecorationIds;
     }
-  }, [editorRef, monacoRef, internalCodeErrors]);
+  }, [editorRef, monacoRef, internalCodeErrors, theme]);
 
   return {
     codeErrors: internalCodeErrors,
@@ -224,6 +235,44 @@ export const useGqlServices = (options: SchemaServicesOptions = {}) => {
         });
       }
     },
+    editorApi: {
+      jumpToType: async (typeName: string) => {
+        try {
+          const schema =
+            languageService.schema || (await languageService.getSchema());
+          if (schema) {
+            const type = schema.getType(typeName);
+            if (type?.astNode?.loc) {
+              const range = locToRange(type.astNode.loc);
+              editorRef?.revealPositionInCenter(
+                { column: 0, lineNumber: range.startLineNumber },
+                0
+              );
+            }
+          }
+        } catch {
+          //noop
+        }
+      },
+      deselect: () => {
+        editorRef?.setSelection(emptyLocation);
+      },
+      jumpToError: (lineNumber: number) => {
+        editorRef?.setSelection({
+          startLineNumber: lineNumber,
+          endLineNumber: lineNumber,
+          endColumn: 1000,
+          startColumn: 0,
+        });
+        editorRef?.revealPositionInCenter(
+          {
+            column: 0,
+            lineNumber: lineNumber,
+          },
+          0
+        );
+      },
+    } as SchemaEditorApi,
   };
 };
 
@@ -248,7 +297,7 @@ export function toCompletion(
     filterText: entry.filterText,
     documentation: entry.documentation,
     detail: entry.detail,
-    //@ts-ignore
+    // @ts-expect-error monaco range mapping is not nominally typed against this entry shape
     range: range ? toMonacoRange(range) : undefined,
     kind: entry.kind!,
   };

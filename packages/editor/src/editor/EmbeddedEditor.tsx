@@ -57,14 +57,14 @@ export const EmbeddedEditor = ({ schema, theme }: EmbeddedEditorProps) => {
     if (theme) {
       setTheme(theme);
     }
-  }, [theme]);
+  }, [theme, setTheme]);
 
   useEffect(() => {
     if (schema.source === "tree") {
       return;
     }
     generateTreeFromSchema(schema);
-  }, [schema]);
+  }, [schema, generateTreeFromSchema]);
 
   return (
     <Main
@@ -76,7 +76,7 @@ export const EmbeddedEditor = ({ schema, theme }: EmbeddedEditorProps) => {
     >
       <ErrorOuterContainer>
         <Relation
-          setInitialSchema={(s) => {
+          setInitialSchema={() => {
             //noop
           }}
           schema={schema.code}

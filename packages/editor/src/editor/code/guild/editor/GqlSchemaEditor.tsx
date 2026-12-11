@@ -1,9 +1,9 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useImperativeHandle } from "react";
 import MonacoEditor, { EditorProps } from "@monaco-editor/react";
 import type * as monaco from "monaco-editor";
 import { EnrichedLanguageService } from "./EnrichedLanguageService";
 import { GraphQLError, GraphQLSchema } from "graphql";
-import { SchemaServicesOptions } from "./use-schema-services";
+import { SchemaEditorApi, SchemaServicesOptions } from "./use-schema-services";
 import { useTheme } from "@/state/containers";
 import { theme as MonacoTheme } from "@/editor/code/monaco";
 import { useGqlServices } from "@/editor/code/guild/editor/use-gql-services";
@@ -22,7 +22,10 @@ export type GqlSchemaEditorProps = SchemaServicesOptions & {
     setGql: (gql: string) => void;
   };
 
-function BaseGqlEditor(props: GqlSchemaEditorProps) {
+function BaseGqlEditor(
+  props: GqlSchemaEditorProps,
+  ref: React.ForwardedRef<SchemaEditorApi>
+) {
   const {
     languageService,
     setMonaco,
@@ -30,7 +33,14 @@ function BaseGqlEditor(props: GqlSchemaEditorProps) {
     setEditor,
     editorRef,
     onValidate,
+    editorApi,
   } = useGqlServices(props);
+  // Destructured so effects can depend on plain identifiers instead of the
+  // `props` bag (whose identity changes when ANY prop changes).
+  const { onLanguageServiceReady, onBlur } = props;
+  const themeName = props.options?.theme;
+
+  useImperativeHandle(ref, () => editorApi, [editorApi]);
 
   useEffect(() => {
     if (editorRef)
@@ -40,31 +50,36 @@ function BaseGqlEditor(props: GqlSchemaEditorProps) {
   const { theme } = useTheme();
 
   React.useEffect(() => {
-    if (languageService && props.onLanguageServiceReady) {
-      props.onLanguageServiceReady(languageService);
+    if (languageService && onLanguageServiceReady) {
+      onLanguageServiceReady(languageService);
     }
-  }, [languageService, props.onLanguageServiceReady]);
+  }, [languageService, onLanguageServiceReady]);
 
   const [onBlurHandler, setOnBlurSubscription] =
     React.useState<monaco.IDisposable>();
 
   React.useEffect(() => {
-    if (editorRef && props.onBlur) {
+    if (editorRef && onBlur) {
       onBlurHandler?.dispose();
 
       const subscription = editorRef.onDidBlurEditorText(() => {
-        props.onBlur && props.onBlur(editorRef.getValue() || "");
+        onBlur(editorRef.getValue() || "");
       });
 
       setOnBlurSubscription(subscription);
     }
-  }, [props.onBlur, editorRef]);
+    // reason: onBlurHandler is intentionally omitted — it holds the
+    // subscription this effect creates; adding it would make the effect
+    // dispose the subscription it just created and re-subscribe on every
+    // run (an infinite dispose/subscribe cycle).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onBlur, editorRef]);
 
   useEffect(() => {
-    if (theme && props.options?.theme) {
-      monacoRef?.editor.defineTheme(props.options?.theme, MonacoTheme(theme));
+    if (theme && themeName) {
+      monacoRef?.editor.defineTheme(themeName, MonacoTheme(theme));
     }
-  }, [theme, monacoRef]);
+  }, [theme, monacoRef, themeName]);
   return (
     <MonacoEditor
       height={"auto"}
@@ -99,4 +114,7 @@ function BaseGqlEditor(props: GqlSchemaEditorProps) {
   );
 }
 
-export const GqlSchemaEditor = React.forwardRef(BaseGqlEditor);
+export const GqlSchemaEditor = React.forwardRef<
+  SchemaEditorApi,
+  GqlSchemaEditorProps
+>(BaseGqlEditor);

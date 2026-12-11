@@ -60,7 +60,7 @@ export const Relation: React.FC<{
         </TransformWrapper>
       </>
     );
-  }, [filteredRelationNodes, isFocus, ctrlToZoom]);
+  }, [filteredRelationNodes, isFocus, ctrlToZoom, title]);
 
   return (
     <RelationContainer>
@@ -132,7 +132,7 @@ const RelationContainer = styled.div`
 `;
 
 const FocusOverlay = styled.div`
-  z-index: 2;
+  z-index: ${({ theme }) => theme.zIndex.raised};
   width: 100%;
   height: 100%;
   position: absolute;

@@ -36,7 +36,7 @@ const SubNodeWrapper = styled(motion.div)`
   left: 0;
   top: 0;
   position: absolute;
-  z-index: 2;
+  z-index: ${({ theme }) => theme.zIndex.raised};
   overflow-x: auto;
 `;
 
@@ -64,7 +64,7 @@ export const Graf: React.FC<{ node: ParserField }> = ({ node }) => {
       [KeyboardActions.Redo]: redo,
     });
     return keyEvents.dispose;
-  }, [snapshots, tree, selectedNodeId?.value?.id, readonly]);
+  }, [snapshots, tree, selectedNodeId?.value?.id, readonly, mount, undo, redo]);
 
   const exit = () => {
     setEditMode("");
@@ -128,7 +128,7 @@ export const Graf: React.FC<{ node: ParserField }> = ({ node }) => {
         }
       }
     },
-    [tree.nodes]
+    [tree.nodes, setTree, setSelectedNodeId]
   );
 
   return (

@@ -3,7 +3,7 @@ import {
   ParserField,
   TypeDefinition,
   Options,
-} from 'graphql-js-tree';
+} from "graphql-js-tree";
 export const BuiltInScalars = [
   ScalarTypes.String,
   ScalarTypes.Boolean,
@@ -23,5 +23,5 @@ export const BuiltInScalars = [
         },
       },
       name: t,
-    } as ParserField),
+    }) as ParserField
 );

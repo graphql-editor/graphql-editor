@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 
 export const useThrottledValue = <T>({
   delay = 300,

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef } from "react";
 
 export const useClickDetector = () => {
   const md = useRef({ clientX: 0, clientY: 0, start: 0 });
@@ -13,7 +13,7 @@ export const useClickDetector = () => {
     const timeDelta = Date.now() - md.current.start;
     const positionDelta = Math.sqrt(
       Math.pow(e.clientX - md.current.clientX, 2) +
-        Math.pow(e.clientY - md.current.clientY, 2),
+        Math.pow(e.clientY - md.current.clientY, 2)
     );
     return timeDelta < 1000 && positionDelta < 5;
   }, []);

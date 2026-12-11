@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Parser, TreeToGraphQL } from "graphql-js-tree";
 import { useSortState } from "@/state/containers/sort";
 import { Arrow_AZ, Stack, Typography } from "@aexol-studio/styling-system";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 interface DiffEditorProps {
   schemas: [DiffSchema, DiffSchema];
@@ -28,15 +29,14 @@ const TopBar = styled.div`
 `;
 
 const Heading = styled.h1`
-  font-size: 14px;
+  font-size: ${({ theme }) => theme.fontSize.body};
   font-weight: 500;
   color: ${({ theme }) => theme.text.disabled};
   font-family: ${({ theme }) => theme.fontFamilySans};
 `;
 
-const AZContainer = styled.div<{ active?: boolean }>`
+const AZContainer = styled(InteractiveButton)<{ active?: boolean }>`
   display: flex;
-  cursor: pointer;
   align-items: center;
   color: ${({ theme, active }) =>
     active ? theme.accent.L2 : theme.text.disabled};
@@ -61,6 +61,7 @@ export const DiffEditor = ({ schemas }: DiffEditorProps) => {
         <Heading>DIFF VIEW</Heading>
         <AZContainer
           active={isSortActive}
+          aria-label="Sort A-Z"
           onClick={() => setIsSortActive((s) => !s)}
         >
           <Arrow_AZ />

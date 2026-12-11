@@ -4,6 +4,7 @@ import React, {
   useImperativeHandle,
   useMemo,
   useState,
+  useRef,
 } from "react";
 import { settings } from "./monaco";
 import { useErrorsState, useTheme, useTreesState } from "@/state/containers";
@@ -59,8 +60,10 @@ export const CodePane = React.forwardRef<CodePaneApi, CodePaneProps>(
     const [temporaryString, setTemporaryString] = useState(schema.code);
     const debouncedTemporaryString = useDebouncedValue(temporaryString, 800);
 
-    const liveEditorApi: React.ForwardedRef<LiveSchemaEditorApi> =
-      React.createRef();
+    // useRef instead of React.createRef(): a fresh ref object every render
+    // made the imperative handle (and any effect depending on it) churn;
+    // useRef keeps ONE stable identity with identical semantics.
+    const liveEditorApi = useRef<LiveSchemaEditorApi>(null);
 
     const codeSettings = useMemo(
       () => ({
@@ -69,13 +72,18 @@ export const CodePane = React.forwardRef<CodePaneApi, CodePaneProps>(
         readOnly: readonly,
         contextmenu: disableCodePaneContextMenu ? false : true,
       }),
-      [readonly]
+      [readonly, theme.fontFamily, disableCodePaneContextMenu]
     );
 
     useEffect(() => {
       if (temporaryString !== schema.code) {
         onChange(debouncedTemporaryString, true);
       }
+      // reason: fires only when the debounced value settles. Adding
+      // onChange/schema.code/temporaryString would fire onChange with the
+      // in-flight debounced value on every keystroke (stale-value churn and
+      // a setSchema→onChange feedback loop).
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [debouncedTemporaryString]);
 
     useEffect(() => {
@@ -87,25 +95,26 @@ export const CodePane = React.forwardRef<CodePaneApi, CodePaneProps>(
           ? liveEditorApi.current.jumpToType(selectedNodeId.value.name)
           : liveEditorApi.current.deselect();
       }
-    }, [selectedNodeId?.value?.id]);
+    }, [
+      selectedNodeId?.value?.id,
+      selectedNodeId?.source,
+      selectedNodeId?.value?.name,
+      liveEditorApi,
+    ]);
 
     useEffect(() => {
       if (liveEditorApi.current && errorRowNumber) {
         liveEditorApi.current.jumpToError(errorRowNumber);
       }
-    }, [errorRowNumber]);
+    }, [errorRowNumber, liveEditorApi]);
 
-    useImperativeHandle(
-      ref,
-      () => {
-        return {
-          receive: (e) => {
-            liveEditorApi.current?.receive(e);
-          },
-        };
-      },
-      [liveEditorApi]
-    );
+    useImperativeHandle(ref, () => {
+      return {
+        receive: (e) => {
+          liveEditorApi.current?.receive(e);
+        },
+      };
+    }, [liveEditorApi]);
 
     const selectFunction = useCallback(
       (

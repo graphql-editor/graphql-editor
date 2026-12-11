@@ -3,7 +3,6 @@ import {
   Position,
   IRange as GraphQLRange,
   IPosition as GraphQLPosition,
-  Diagnostic,
   ContextToken,
   getHoverInformation,
   getRange,
@@ -161,24 +160,9 @@ export const debugHoverSource: HoverSource = {
 };
 
 export function toGraphQLPosition<
-  T extends { lineNumber: number; column: number }
+  T extends { lineNumber: number; column: number },
 >(position: T): GraphQLPosition {
   return new Position(position.lineNumber - 1, position.column - 1);
-}
-
-export function toMarkerData(
-  diagnostic: Diagnostic
-): monaco.editor.IMarkerData {
-  return {
-    startLineNumber: diagnostic.range.start.line + 1,
-    endLineNumber: diagnostic.range.end.line + 1,
-    startColumn: diagnostic.range.start.character + 1,
-    endColumn: diagnostic.range.end.character,
-    message: diagnostic.message,
-    severity: 5,
-    // severity: toMonacoSeverity(diagnostic.severity),
-    code: (diagnostic.code as string) || undefined,
-  };
 }
 
 export function toMonacoRange(range: GraphQLRange): monaco.IRange {
@@ -205,8 +189,7 @@ export type EditorAction = {
   contextMenuOrder?: number;
   onRun: (options: {
     editor:
-      | monaco.editor.IStandaloneCodeEditor
-      | monaco.editor.IStandaloneDiffEditor;
+      monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor;
     monaco: typeof monaco;
     bridge: BridgeOptions;
   }) => void;
@@ -241,7 +224,7 @@ export const cutUnnecessary = (baseTree: string, librarySchema: string) => {
 export const validationMerge = (base: string, libraries: string) => {
   try {
     return [base, cutUnnecessary(base, libraries)].join("\n");
-  } catch (error) {
+  } catch {
     return [base, libraries].join("\n");
   }
 };

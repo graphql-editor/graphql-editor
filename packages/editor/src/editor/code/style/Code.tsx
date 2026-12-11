@@ -34,6 +34,6 @@ export const ErrorLock = styled.div`
   cursor: pointer;
   color: ${({ theme }) => theme.alert.error.L2};
   font-family: ${({ theme }) => theme.fontFamily};
-  font-size: 14px;
+  font-size: ${({ theme }) => theme.fontSize.body};
   padding: 30px;
 `;

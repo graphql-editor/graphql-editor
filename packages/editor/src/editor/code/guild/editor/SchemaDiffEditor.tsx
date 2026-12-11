@@ -9,12 +9,14 @@ import {
 export type SchemaDiffEditorProps = SchemaServicesOptions &
   Omit<DiffEditorProps, "language"> & { libraries?: string };
 
+export type SchemaDiffEditorApi = {
+  original: SchemaEditorApi;
+  modified: SchemaEditorApi;
+};
+
 function BaseSchemaDiffEditor(
   props: SchemaDiffEditorProps,
-  ref: React.ForwardedRef<{
-    original: SchemaEditorApi;
-    modified: SchemaEditorApi;
-  }>
+  ref: React.ForwardedRef<SchemaDiffEditorApi>
 ) {
   const originalSchemaService = useSchemaServices({
     ...props,
@@ -27,13 +29,16 @@ function BaseSchemaDiffEditor(
     ref,
     () => ({
       original: originalSchemaService.editorApi,
-      modified: originalSchemaService.editorApi,
+      modified: modifiedSchemaService.editorApi,
     }),
     [
-      originalSchemaService.editorRef,
-      modifiedSchemaService.editorRef,
-      originalSchemaService.languageService,
-      modifiedSchemaService.languageService,
+      // The handle exposes ONLY the editorApi objects. They are fresh every
+      // render (closing over the current editorRef/languageService), so the
+      // handle re-assigns ref.current with the latest closures on every
+      // render — churn-free (no subscription) and always current. The
+      // editorRef/languageService deps are subsumed by them.
+      originalSchemaService.editorApi,
+      modifiedSchemaService.editorApi,
     ]
   );
 
@@ -65,4 +70,7 @@ function BaseSchemaDiffEditor(
   );
 }
 
-export const SchemaDiffEditor = React.forwardRef(BaseSchemaDiffEditor);
+export const SchemaDiffEditor = React.forwardRef<
+  SchemaDiffEditorApi,
+  SchemaDiffEditorProps
+>(BaseSchemaDiffEditor);

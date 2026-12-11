@@ -45,11 +45,11 @@ export const GqlEditor = ({
     if (theme) {
       setTheme(theme);
     }
-  }, [theme]);
+  }, [theme, setTheme]);
 
   useEffect(() => {
     setReadonly(!!editorReadOnly);
-  }, [editorReadOnly]);
+  }, [editorReadOnly, setReadonly]);
 
   return (
     <Main

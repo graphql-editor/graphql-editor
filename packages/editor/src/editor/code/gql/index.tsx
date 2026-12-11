@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useErrorsState, useTheme, useTreesState } from "@/state/containers";
 
 import { SchemaEditorApi } from "@/editor/code/guild";
@@ -28,14 +28,16 @@ export const GqlCodePane = (props: GqlCodePaneProps) => {
   const { selectedNodeId, setSelectedNodeId, allNodes } = useTreesState();
   const { errorRowNumber } = useErrorsState();
 
-  const ref: React.ForwardedRef<SchemaEditorApi> = React.createRef();
+  // useRef instead of React.createRef(): ONE stable ref identity instead of
+  // a fresh object every render, so effects can depend on it safely.
+  const ref = useRef<SchemaEditorApi>(null);
   const codeSettings = useMemo(
     () => ({
       ...settings,
       fontFamily: theme.fontFamily,
       readOnly: readonly,
     }),
-    [readonly]
+    [readonly, theme.fontFamily]
   );
 
   useEffect(() => {
@@ -47,13 +49,18 @@ export const GqlCodePane = (props: GqlCodePaneProps) => {
         ? ref.current.jumpToType(selectedNodeId.value.name)
         : ref.current.deselect();
     }
-  }, [selectedNodeId?.value?.id]);
+  }, [
+    selectedNodeId?.value?.id,
+    selectedNodeId?.source,
+    selectedNodeId?.value?.name,
+    ref,
+  ]);
 
   useEffect(() => {
     if (ref.current && errorRowNumber) {
       ref.current.jumpToError(errorRowNumber);
     }
-  }, [errorRowNumber]);
+  }, [errorRowNumber, ref]);
 
   return (
     <CodeContainer>

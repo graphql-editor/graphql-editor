@@ -46,7 +46,19 @@ export const PanZoom: React.FC<{
   } = useTreesState();
   const { isClick, mouseDown } = useClickDetector();
   const { createToast } = useToasts();
-  const { setTransform } = useControls();
+  const { setTransform: rawSetTransform } = useControls();
+  // useControls() returns fresh closures every render, but every one of them
+  // closes over the same stable ZoomPanPinch instance and reads live transform
+  // state at call time. Mirroring the latest into a ref gives effects ONE
+  // reference-stable identity to depend on without re-running on every
+  // render (behaviour is identical — the call is forwarded).
+  const setTransformRef = useRef(rawSetTransform);
+  setTransformRef.current = rawSetTransform;
+  const setTransform = useCallback(
+    (...args: Parameters<typeof rawSetTransform>) =>
+      setTransformRef.current(...args),
+    []
+  );
 
   const { getContext } = useTransformContext();
   const {
@@ -72,7 +84,9 @@ export const PanZoom: React.FC<{
   const [isGraphReloadingAfterPrint, setIsGraphReloadingAfterPrint] =
     useState(false);
   const ref = useRef<ReactZoomPanPinchRef>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval>>();
+  const intervalRef = useRef<ReturnType<typeof setInterval> | undefined>(
+    undefined
+  );
 
   const filteredNodes = useMemo(() => {
     return nodeFilter(nodes, {
@@ -104,7 +118,7 @@ export const PanZoom: React.FC<{
       });
       linesRef.current?.triggerResimulation(true);
     }
-  }, [mainRef, JSON.stringify(viewportParams)]);
+  }, [createToast, getContext, viewportParams?.height, viewportParams?.width]);
 
   useEffect(() => {
     if (largeSimulationLoading) {
@@ -117,56 +131,75 @@ export const PanZoom: React.FC<{
       clearInterval(intervalRef.current);
       setLoadingCounter(30);
     }
-  }, [largeSimulationLoading]);
+  }, [largeSimulationLoading, filteredNodes.length]);
 
-  useEffect(() => {
-    if (
-      paramsBeforeExport &&
-      viewportParams &&
-      printPreviewReady &&
-      printPreviewActive &&
-      !hide &&
-      !isGraphReloadingAfterPrint
-    ) {
-      setTimeout(() => {
-        setTransform(-viewportParams.x, -viewportParams.y, 1, 0);
-        setSelectedNodeId({ source: "relation", value: undefined });
-        const refElem = mainRef.current?.parentElement as HTMLDivElement;
-        if (!refElem || refElem === null || !viewportParams) {
-          return;
-        }
-        toPng(refElem, {
-          cacheBust: true,
-          width: viewportParams.width,
-          height: viewportParams.height,
-        })
-          .then((dataUrl) => {
-            const link = document.createElement("a");
-            link.download = `${"relation_view"}`;
-            link.href = dataUrl;
-            link.click();
+  // Serialized keys so the export pipeline re-runs on CONTENT changes only —
+  // an identity-only change of paramsBeforeExport/viewportParams (e.g. a
+  // layout commit mid-export) must not schedule a second toPng export.
+  const paramsBeforeExportKey = JSON.stringify(paramsBeforeExport);
+  const viewportParamsKey = JSON.stringify(viewportParams);
+  useEffect(
+    () => {
+      if (
+        paramsBeforeExport &&
+        viewportParams &&
+        printPreviewReady &&
+        printPreviewActive &&
+        !hide &&
+        !isGraphReloadingAfterPrint
+      ) {
+        setTimeout(() => {
+          setTransform(-viewportParams.x, -viewportParams.y, 1, 0);
+          setSelectedNodeId({ source: "relation", value: undefined });
+          const refElem = mainRef.current?.parentElement as HTMLDivElement;
+          if (!refElem || refElem === null || !viewportParams) {
+            return;
+          }
+          toPng(refElem, {
+            cacheBust: true,
+            width: viewportParams.width,
+            height: viewportParams.height,
           })
-          .catch((e) => {
-            const message = e instanceof Error ? e.message : "Unknown error";
-            createToast({
-              message: "Export failed: " + message,
-              variant: "error",
+            .then((dataUrl) => {
+              const link = document.createElement("a");
+              link.download = `${"relation_view"}`;
+              link.href = dataUrl;
+              link.click();
+            })
+            .catch((e) => {
+              const message = e instanceof Error ? e.message : "Unknown error";
+              createToast({
+                message: "Export failed: " + message,
+                variant: "error",
+              });
+            })
+            .finally(() => {
+              setIsGraphReloadingAfterPrint(true);
+              linesRef.current?.triggerResimulation(false);
             });
-          })
-          .finally(() => {
-            setIsGraphReloadingAfterPrint(true);
-            linesRef.current?.triggerResimulation(false);
-          });
-      }, 2000);
-    }
-  }, [
-    JSON.stringify(paramsBeforeExport),
-    JSON.stringify(viewportParams),
-    printPreviewReady,
-    hide,
-    isGraphReloadingAfterPrint,
-    printPreviewActive,
-  ]);
+        }, 2000);
+      }
+    },
+    // reason: paramsBeforeExport / viewportParams are intentionally omitted —
+    // the serialized keys above cover every field this effect reads, and the
+    // remaining deps are primitives or reference-stable (createToast from
+    // useToasts, setSelectedNodeId from the selection container, setTransform
+    // via the ref-stable wrapper). Adding the object identities would re-run
+    // the export guard on identity-only changes and schedule a duplicate
+    // toPng download.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      paramsBeforeExportKey,
+      viewportParamsKey,
+      printPreviewReady,
+      hide,
+      isGraphReloadingAfterPrint,
+      printPreviewActive,
+      createToast,
+      setSelectedNodeId,
+      setTransform,
+    ]
+  );
 
   useEffect(() => {
     if (
@@ -187,9 +220,19 @@ export const PanZoom: React.FC<{
         setLoading(false);
       }, 1000);
     }
-  }, [isGraphReloadingAfterPrint, largeSimulationLoading]);
+  }, [
+    isGraphReloadingAfterPrint,
+    largeSimulationLoading,
+    paramsBeforeExport,
+    printPreviewReady,
+    setTransform,
+  ]);
 
   useEffect(() => {
+    // Capture the element so cleanup removes the wheel listener from the
+    // SAME element the effect attached it to — wrapperRef.current may have
+    // been reassigned by the time cleanup runs (leaked listener otherwise).
+    const wrapper = wrapperRef.current;
     const listenerDown = (ev: KeyboardEvent) => {
       if (
         ev.key === "Control" ||
@@ -222,8 +265,8 @@ export const PanZoom: React.FC<{
         (e.detail
           ? -e.detail / 3
           : "wheelDelta" in e
-          ? (e as unknown as { wheelDelta: number }).wheelDelta
-          : 0) * 2;
+            ? (e as unknown as { wheelDelta: number }).wheelDelta
+            : 0) * 2;
       const transformState = getContext().instance.transformState;
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
         // horizontal pan
@@ -252,7 +295,7 @@ export const PanZoom: React.FC<{
         );
       }
     };
-    wrapperRef.current?.addEventListener("wheel", scrollListener);
+    wrapper?.addEventListener("wheel", scrollListener);
     document.addEventListener("wheel", scrollListenerZoom);
     document.addEventListener("keydown", listenerDown);
     document.addEventListener("keyup", listenerUp);
@@ -261,9 +304,9 @@ export const PanZoom: React.FC<{
       document.removeEventListener("keydown", listenerDown);
       document.removeEventListener("keyup", listenerUp);
       document.removeEventListener("wheel", scrollListenerZoom);
-      wrapperRef.current?.removeEventListener("wheel", scrollListener);
+      wrapper?.removeEventListener("wheel", scrollListener);
     };
-  }, [ref, zoomingMode, ctrlToZoom]);
+  }, [ref, zoomingMode, ctrlToZoom, getContext, setTransform]);
   const memoizedDiagram = useMemo(() => {
     return (
       <LinesDiagram
@@ -288,6 +331,9 @@ export const PanZoom: React.FC<{
     setLargeSimulationLoading,
     fieldsOn,
     hide,
+    isReadOnly,
+    nodes,
+    parentClass,
   ]);
   return (
     <Wrapper {...dataIt("relationView")} className={parentClass}>
@@ -350,7 +396,7 @@ const Wrapper = styled.div`
 
 const LoadingContainer = styled.div`
   position: absolute;
-  z-index: 2;
+  z-index: ${({ theme }) => theme.zIndex.raised};
   inset: 0;
   padding: 2rem;
   gap: 1rem;

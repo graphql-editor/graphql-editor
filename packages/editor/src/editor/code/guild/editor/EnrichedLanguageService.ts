@@ -1,10 +1,11 @@
 import { GraphQLEditorWorker } from "graphql-editor-worker";
-import { GraphQLSchema } from "graphql";
+import { buildASTSchema, GraphQLSchema, parse } from "graphql";
+import type { BuildSchemaOptions } from "graphql";
 import {
-  LanguageService,
   getRange,
   IPosition as GraphQLPosition,
   ContextToken,
+  Maybe,
 } from "graphql-language-service";
 import * as monaco from "monaco-editor";
 import {
@@ -26,7 +27,57 @@ import { mergeSDLs } from "graphql-js-tree";
 // TODO: cache decorations and diagnostics
 // const lastHandledForDocument = "";
 
-export class EnrichedLanguageService extends LanguageService {
+export type EnrichedLanguageServiceConfig = {
+  schemaString?: string;
+  schemaConfig?: { buildSchemaOptions?: BuildSchemaOptions };
+};
+
+/**
+ * graphql-language-service v6 removed the v3 `LanguageService` class
+ * (schema management is now the consumer's responsibility), so the SDL
+ * pipeline the v3 class provided is replicated here: setSchema stores the
+ * SDL, getSchema parses it once and builds with `buildASTSchema` using the
+ * caller's build options — byte-for-byte the same behavior as v3's
+ * defaultSchemaBuilder for SDL strings.
+ */
+export class EnrichedLanguageService {
+  private _schema: Maybe<GraphQLSchema> = null;
+  private _schemaString: Maybe<string>;
+  private readonly _buildSchemaOptions: BuildSchemaOptions;
+
+  constructor({
+    schemaString,
+    schemaConfig,
+  }: EnrichedLanguageServiceConfig = {}) {
+    this._schemaString = schemaString ?? null;
+    this._buildSchemaOptions = schemaConfig?.buildSchemaOptions ?? {};
+  }
+
+  get schema(): Maybe<GraphQLSchema> {
+    return this._schema;
+  }
+
+  async getSchema(): Promise<GraphQLSchema | null> {
+    if (this._schema) {
+      return this._schema;
+    }
+    return this.loadSchema();
+  }
+
+  async setSchema(sdl: string): Promise<void> {
+    this._schemaString = sdl;
+    await this.loadSchema();
+  }
+
+  private async loadSchema(): Promise<GraphQLSchema | null> {
+    if (!this._schemaString) {
+      return null;
+    }
+    const document = parse(this._schemaString);
+    this._schema = buildASTSchema(document, this._buildSchemaOptions);
+    return this._schema;
+  }
+
   async getNodeAtPosition(
     schema: GraphQLSchema,
     document: string,
@@ -45,7 +96,7 @@ export class EnrichedLanguageService extends LanguageService {
     return null;
   }
   public async buildBridgeForProviders<
-    T extends { lineNumber: number; column: number }
+    T extends { lineNumber: number; column: number },
   >(
     model: monaco.editor.ITextModel,
     position: T
@@ -127,7 +178,7 @@ export class EnrichedLanguageService extends LanguageService {
           sources.map(async (source) => {
             try {
               return await source.forNode(info);
-            } catch (e) {
+            } catch {
               return null;
             }
           })
@@ -210,7 +261,7 @@ export class EnrichedLanguageService extends LanguageService {
               document: c,
             });
             return s;
-          } catch (e) {
+          } catch {
             return null;
           }
         })
@@ -263,7 +314,7 @@ export class EnrichedLanguageService extends LanguageService {
   trySchema(sdl: string): Promise<GraphQLSchema | null> {
     // XX-DOTAN: In case of an issue with the schema parsing, we'll get the error through
     // the Marker, and we can safely ignore it here.
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
+
     return this.setSchema(sdl).then(() => this.getSchema());
   }
 }

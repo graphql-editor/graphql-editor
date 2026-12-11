@@ -18,7 +18,7 @@ interface Layout {
 
 export function packBoxes(
   sizes: IndexedDimensions[],
-  sort?: boolean,
+  sort?: boolean
 ): IndexedBoxes[] {
   const layout: Layout = { size: [0, 0], boxes: [] };
   const order = new Array(sizes.length);
@@ -42,7 +42,7 @@ export function packBoxes(
       const box = layout.boxes[j];
       positions.push(
         [box.position[0], box.position[1] + box.size[1]],
-        [box.position[0] + box.size[0], box.position[1]],
+        [box.position[0] + box.size[0], box.position[1]]
       );
     }
 
@@ -86,7 +86,7 @@ export function packBoxes(
       ({
         index: order[i],
         box,
-      } as IndexedBoxes),
+      }) as IndexedBoxes
   );
 }
 

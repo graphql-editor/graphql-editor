@@ -1,4 +1,4 @@
-import { AllTypes, TypeDefinition, TypeExtension } from 'graphql-js-tree';
+import { AllTypes, TypeDefinition, TypeExtension } from "graphql-js-tree";
 
 export const ResolveExtension = (t: AllTypes) => {
   switch (t) {
@@ -15,7 +15,7 @@ export const ResolveExtension = (t: AllTypes) => {
     case TypeDefinition.UnionTypeDefinition:
       return TypeExtension.UnionTypeExtension;
   }
-  throw new Error('Invalid extension node');
+  throw new Error("Invalid extension node");
 };
 export const isExtensionNode = (t: AllTypes) =>
   !![

@@ -1,4 +1,4 @@
-import { ParserField } from 'graphql-js-tree';
+import { ParserField } from "graphql-js-tree";
 
 export interface FieldProps {
   node: ParserField;

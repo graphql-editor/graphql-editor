@@ -52,21 +52,21 @@ const useRelationNodes = createContainer(() => {
       });
       return newArray;
     });
-  }, [allNodes]);
+  }, [allNodes, relationNodes]);
 
   const filteredRelationNodes = useMemo(() => {
     return relationNodes.filter((el) => {
       const foundNode = nodesVisibilityArr.find((el2) => el2.id === el.id);
       return foundNode ? !foundNode.isHidden : true;
     });
-  }, [nodesVisibilityArr]);
+  }, [nodesVisibilityArr, relationNodes]);
 
   const hideRelationNodes = useCallback(() => {
     setNodesVisibilityArr((prev) =>
       prev.map((el) => ({ id: el.id, isHidden: true }))
     );
     setSelectedNodeId({ source: "relation", value: undefined });
-  }, []);
+  }, [setSelectedNodeId]);
 
   const showRelationNodes = useCallback(
     () =>
@@ -135,6 +135,11 @@ const useRelationNodes = createContainer(() => {
       }
     }
     return;
+    // reason: keyed on focusMode only by design — this memo carries a
+    // setTypeRelatedToFocusedNode([]) side effect, so adding allNodes would
+    // clear the user's accumulated related-node picks on every tree edit.
+    // Follow-up: move the side effect out of the memo, then add allNodes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusMode]);
   const filteredFocusedNodes = useMemo(() => {
     return focusedNodes?.filter((el) => {
@@ -152,7 +157,7 @@ const useRelationNodes = createContainer(() => {
       selectedNodeId?.value?.id === node.id &&
         setSelectedNodeId({ source: "navigation", value: undefined });
     },
-    [nodesVisibilityArr]
+    [nodesVisibilityArr, selectedNodeId?.value?.id, setSelectedNodeId]
   );
 
   const allVisible = useMemo(

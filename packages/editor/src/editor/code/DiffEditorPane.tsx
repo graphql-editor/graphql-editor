@@ -27,7 +27,7 @@ export const DiffEditorPane = ({ schema, newSchema }: DiffEditorPaneProps) => {
       ...diffEditorSettings,
       fontFamily: theme.fontFamily,
     }),
-    []
+    [theme.fontFamily]
   );
   return (
     <>

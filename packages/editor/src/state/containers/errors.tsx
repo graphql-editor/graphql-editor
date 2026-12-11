@@ -6,7 +6,7 @@ const useErrorsStateContainer = createContainer(() => {
   const [codeErrors, setCodeErrors] = useState<EditorError[]>([]);
   const [errorRowNumber, setErrorRowNumber] = useState<number>();
   const [errorNodeNames, setErrorNodeNames] = useState<string[]>();
-  const [errorsItems, setErrorsItems] = useState<JSX.Element[]>();
+  const [errorsItems, setErrorsItems] = useState<React.JSX.Element[]>();
 
   useEffect(() => {
     if (codeErrors) {

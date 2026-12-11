@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from "react";
 
 export function useTraceUpdate<T extends Record<string, unknown>>(props: T) {
   const prev = useRef(props);
@@ -10,10 +10,10 @@ export function useTraceUpdate<T extends Record<string, unknown>>(props: T) {
         }
         return ps;
       },
-      {},
+      {}
     );
     if (Object.keys(changedProps).length > 0) {
-      console.log('Changed props:', changedProps);
+      console.log("Changed props:", changedProps);
     }
     prev.current = props;
   });

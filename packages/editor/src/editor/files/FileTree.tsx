@@ -115,7 +115,7 @@ export const FileTree: React.FC<{
     const level: Record<string, any> = { result };
     schemas.forEach(({ dir, isFolder }) => {
       dir.split("/").reduce(
-        ([r, acc], name, i, a) => {
+        ([r, acc], name) => {
           const accumlatedPath = `${acc ? acc + "/" : ""}${name}`;
           if (!r[name]) {
             r[name] = { result: [] };
@@ -180,7 +180,7 @@ const SchemasLabel = styled(Typography)`
   position: sticky;
   top: 0;
   padding-block: 1rem;
-  z-index: 2;
+  z-index: ${({ theme }) => theme.zIndex.raised};
 `;
 
 const Main = styled(Stack)`

@@ -2,6 +2,7 @@ import React from "react";
 import { Editor, EditorProps, ExternalEditorAPI } from "./Editor";
 import {
   TreesStateProvider,
+  SelectionStateProvider,
   ErrorsStateProvider,
   ThemeProvider,
   RelationsProvider,
@@ -37,21 +38,23 @@ export const GraphQLEditor = React.forwardRef<ExternalEditorAPI, EditorProps>(
       <ThemeProvider initialState={theme}>
         <RouterProvider>
           <ErrorsStateProvider>
-            <TreesStateProvider>
-              <RelationsProvider>
-                <SortStateProvider>
-                  <LayoutStateProvider>
-                    <RelationNodesProvider>
-                      <ScThemeProvider theme={theme}>
-                        <ToastsProvider>
-                          <Editor {...props} ref={ref} />
-                        </ToastsProvider>
-                      </ScThemeProvider>
-                    </RelationNodesProvider>
-                  </LayoutStateProvider>
-                </SortStateProvider>
-              </RelationsProvider>
-            </TreesStateProvider>
+            <SelectionStateProvider>
+              <TreesStateProvider>
+                <RelationsProvider>
+                  <SortStateProvider>
+                    <LayoutStateProvider>
+                      <RelationNodesProvider>
+                        <ScThemeProvider theme={theme}>
+                          <ToastsProvider>
+                            <Editor {...props} ref={ref} />
+                          </ToastsProvider>
+                        </ScThemeProvider>
+                      </RelationNodesProvider>
+                    </LayoutStateProvider>
+                  </SortStateProvider>
+                </RelationsProvider>
+              </TreesStateProvider>
+            </SelectionStateProvider>
           </ErrorsStateProvider>
         </RouterProvider>
       </ThemeProvider>
@@ -70,21 +73,23 @@ export const EmbeddedGraphQLEditor = ({ ...props }: EmbeddedEditorProps) => {
     <ThemeProvider initialState={theme}>
       <RouterProvider>
         <ErrorsStateProvider>
-          <TreesStateProvider>
-            <RelationsProvider>
-              <SortStateProvider>
-                <LayoutStateProvider>
-                  <RelationNodesProvider>
-                    <ScThemeProvider theme={theme}>
-                      <ToastsProvider>
-                        <EmbeddedEditor {...props} />
-                      </ToastsProvider>
-                    </ScThemeProvider>
-                  </RelationNodesProvider>
-                </LayoutStateProvider>
-              </SortStateProvider>
-            </RelationsProvider>
-          </TreesStateProvider>
+          <SelectionStateProvider>
+            <TreesStateProvider>
+              <RelationsProvider>
+                <SortStateProvider>
+                  <LayoutStateProvider>
+                    <RelationNodesProvider>
+                      <ScThemeProvider theme={theme}>
+                        <ToastsProvider>
+                          <EmbeddedEditor {...props} />
+                        </ToastsProvider>
+                      </ScThemeProvider>
+                    </RelationNodesProvider>
+                  </LayoutStateProvider>
+                </SortStateProvider>
+              </RelationsProvider>
+            </TreesStateProvider>
+          </SelectionStateProvider>
         </ErrorsStateProvider>
       </RouterProvider>
     </ThemeProvider>
@@ -103,15 +108,17 @@ export const GraphQLGqlEditor = ({ ...props }: GqlEditorProps) => {
     <ThemeProvider initialState={theme}>
       <RouterProvider>
         <ErrorsStateProvider>
-          <TreesStateProvider>
-            <SortStateProvider>
-              <LayoutStateProvider>
-                <ScThemeProvider theme={theme}>
-                  <GqlEditor {...props} />
-                </ScThemeProvider>
-              </LayoutStateProvider>
-            </SortStateProvider>
-          </TreesStateProvider>
+          <SelectionStateProvider>
+            <TreesStateProvider>
+              <SortStateProvider>
+                <LayoutStateProvider>
+                  <ScThemeProvider theme={theme}>
+                    <GqlEditor {...props} />
+                  </ScThemeProvider>
+                </LayoutStateProvider>
+              </SortStateProvider>
+            </TreesStateProvider>
+          </SelectionStateProvider>
         </ErrorsStateProvider>
       </RouterProvider>
     </ThemeProvider>
@@ -141,22 +148,24 @@ export const GraphQLSdlCodeDisplay = React.forwardRef<
   return (
     <ThemeProvider initialState={theme}>
       <ErrorsStateProvider>
-        <TreesStateProvider>
-          <ScThemeProvider theme={theme}>
-            <ToastsProvider>
-              <SdlEditor
-                schema={props.schema}
-                onChange={() => {
-                  //noop readonly
-                }}
-                size={500}
-                readonly
-                fullScreen
-                ref={ref}
-              />
-            </ToastsProvider>
-          </ScThemeProvider>
-        </TreesStateProvider>
+        <SelectionStateProvider>
+          <TreesStateProvider>
+            <ScThemeProvider theme={theme}>
+              <ToastsProvider>
+                <SdlEditor
+                  schema={props.schema}
+                  onChange={() => {
+                    //noop readonly
+                  }}
+                  size={500}
+                  readonly
+                  fullScreen
+                  ref={ref}
+                />
+              </ToastsProvider>
+            </ScThemeProvider>
+          </TreesStateProvider>
+        </SelectionStateProvider>
       </ErrorsStateProvider>
     </ThemeProvider>
   );

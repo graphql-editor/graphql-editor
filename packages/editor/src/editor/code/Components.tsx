@@ -1,5 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Enable, Resizable, ResizeCallback } from "re-resizable";
+import { MainTheme } from "@/gshared/theme/MainTheme";
 
 export interface TitleOfPaneProps {
   children: React.ReactNode;
@@ -21,7 +22,17 @@ export const DynamicResize: React.FunctionComponent<{
   minWidth = "90",
   enable,
 }) => {
-  const ref = React.createRef<Resizable>();
+  // useRef instead of React.createRef(): ONE stable ref identity instead of
+  // a fresh object every render, so the effect can depend on it safely.
+  const ref = useRef<Resizable>(null);
+
+  useEffect(() => {
+    if (width !== ref.current?.state.width) {
+      ref.current?.setState({
+        width,
+      });
+    }
+  }, [width, ref]);
 
   if (disabledClass) {
     return <div className={disabledClass}>{children}</div>;
@@ -31,14 +42,6 @@ export const DynamicResize: React.FunctionComponent<{
     left: enable?.left ? enable.left : false,
     right: enable?.right ? enable.right : false,
   };
-  useEffect(() => {
-    if (width !== ref.current?.state.width) {
-      ref.current?.setState({
-        width,
-      });
-    }
-  }, [width]);
-
   return (
     <Resizable
       defaultSize={{
@@ -49,7 +52,7 @@ export const DynamicResize: React.FunctionComponent<{
       style={{
         display: "flex",
         flexFlow: "row nowrap",
-        zIndex: 3,
+        zIndex: MainTheme.zIndex.pane,
       }}
       onResize={resizeCallback}
       maxWidth={maxWidth}

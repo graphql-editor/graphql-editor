@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import styled from "@emotion/styled";
 
 const Main = styled.div`
@@ -9,11 +9,10 @@ const Main = styled.div`
   scroll-snap-type: y mandatory;
 `;
 
-interface MenuScrollingAreaProps
-  extends React.DetailedHTMLProps<
-    React.HTMLAttributes<HTMLDivElement>,
-    HTMLDivElement
-  > {
+interface MenuScrollingAreaProps extends React.DetailedHTMLProps<
+  React.HTMLAttributes<HTMLDivElement>,
+  HTMLDivElement
+> {
   controls?: {
     arrowDown?: () => void;
     arrowUp?: () => void;
@@ -25,16 +24,23 @@ export const MenuScrollingArea: React.FC<MenuScrollingAreaProps> = ({
   controls,
   ...props
 }) => {
+  // Callers pass an inline `controls` object, so its identity churns every
+  // render. Mirroring it into a ref keeps the mount-only keydown listener
+  // reading the LATEST controls — the listener previously captured the
+  // first render's (stale) filtered list, so arrow keys could navigate a
+  // stale menu.
+  const controlsRef = useRef(controls);
+  controlsRef.current = controls;
   useEffect(() => {
     function downHandler(e: KeyboardEvent) {
       const { key } = e;
       if (key === "ArrowDown") {
         e.preventDefault();
-        controls?.arrowDown?.();
+        controlsRef.current?.arrowDown?.();
       }
       if (key === "ArrowUp") {
         e.preventDefault();
-        controls?.arrowUp?.();
+        controlsRef.current?.arrowUp?.();
       }
     }
     window.addEventListener("keydown", downHandler);

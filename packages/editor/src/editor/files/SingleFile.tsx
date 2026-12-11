@@ -1,4 +1,5 @@
 import { Entry, EntryText, EntryInput } from "@/editor/files/Entry";
+import { useButtonA11y } from "@/shared/components/Interactive";
 import { Dir, ForFileTree } from "@/editor/files/types";
 import { useOutsideClick } from "@aexol-studio/hooks";
 import {
@@ -35,9 +36,15 @@ export const SingleFile: React.FC<SingleFileProps> = ({
     newName: "",
   });
   const currentInputRef = useRef<HTMLInputElement>(null);
+  // Destructured so the memos below can list plain, referentially-simple
+  // deps instead of the `rest` bag (and so `rest.current` is not mistaken
+  // for a React ref by the hooks linter).
+  const { onCopy, onDelete, onPaste, onAdd, onRename, copiedFile, current } =
+    rest;
 
-  useOutsideClick(currentInputRef, () => {
-    if (isRenaming) rest.onRename(d, isRenaming.newName);
+  // @aexol-studio/hooks typings predate React 19's nullable RefObject<T | null>; the hook null-guards ref.current at runtime.
+  useOutsideClick(currentInputRef as React.RefObject<HTMLElement>, () => {
+    if (isRenaming) onRename(d, isRenaming.newName);
     setIsRenaming({
       renaming: false,
       newName: "",
@@ -45,17 +52,17 @@ export const SingleFile: React.FC<SingleFileProps> = ({
   });
 
   const isActive = useMemo(() => {
-    if (rest.current?.startsWith(d.fromDir)) {
+    if (current?.startsWith(d.fromDir)) {
       return true;
     }
     return false;
-  }, [d, rest.current]);
+  }, [d, current]);
 
   const menuItems = useMemo(() => {
     const baseItems = [
       {
         name: "Delete",
-        onClick: () => rest.onDelete(d),
+        onClick: () => onDelete(d),
       },
       {
         name: "Rename",
@@ -67,14 +74,14 @@ export const SingleFile: React.FC<SingleFileProps> = ({
       },
       {
         name: "Copy",
-        onClick: () => rest.onCopy(d),
+        onClick: () => onCopy(d),
       },
     ];
 
-    if (rest.copiedFile && d.isFolder) {
+    if (copiedFile && d.isFolder) {
       baseItems.push({
         name: "Paste",
-        onClick: () => rest.onPaste(d),
+        onClick: () => onPaste(d),
       });
     }
 
@@ -83,7 +90,7 @@ export const SingleFile: React.FC<SingleFileProps> = ({
         name: "Add new schema in folder",
         onClick: () => {
           const schemaName = "untitled-" + d.children?.length + ".graphql";
-          rest.onAdd({
+          onAdd({
             fromDir: d.fromDir + "/" + schemaName,
             name: schemaName,
             modified: true,
@@ -93,7 +100,11 @@ export const SingleFile: React.FC<SingleFileProps> = ({
     }
 
     return baseItems;
-  }, [rest.onCopy, rest.onDelete, d, rest.copiedFile]);
+  }, [onCopy, onDelete, onPaste, onAdd, d, copiedFile]);
+
+  // The tree row stays a div (it is draggable and hosts the rename input),
+  // so it gets explicit button semantics instead of a <button> tag.
+  const entryA11y = useButtonA11y(() => rest.onClick(d));
 
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData("text/plain", d.fromDir);
@@ -136,6 +147,7 @@ export const SingleFile: React.FC<SingleFileProps> = ({
     >
       <Entry
         isActive={isActive}
+        {...(isRenaming.renaming ? {} : entryA11y)}
         onClick={(e) => {
           if (e.button === 0) {
             rest.onClick(d);

@@ -64,12 +64,19 @@ export const useSchemaServices = (options: SchemaServicesOptions) => {
   const [internalCodeErrors, setInternalCodeErrors] = useState<EditorError[]>(
     []
   );
-  const [decorationIds, setDecorationIds] = useState<string[]>([]);
+  // The decoration id list is pure delta bookkeeping for monaco's
+  // deltaDecorations — it never drives rendering — so it lives in a ref:
+  // listing it as an effect dep would re-run the decoration pass on every
+  // id update (monaco mints new ids each pass → feedback loop), and the
+  // state version pointlessly re-rendered the editor on every pass.
+  const decorationIdsRef = useRef<string[]>([]);
   const [monacoRef, setMonaco] = useState<typeof monaco | null>(null);
   const { tree, selectedNodeId } = useTreesState();
   const isExternal = useRef(false);
   const { theme } = useTheme();
   // move to worker
+  // options.sharedLanguageService is listed too: the memo must switch to a
+  // caller-provided service when its identity changes.
   const languageService = React.useMemo(() => {
     return (
       options.sharedLanguageService ||
@@ -87,10 +94,14 @@ export const useSchemaServices = (options: SchemaServicesOptions) => {
         },
       })
     );
-  }, [options.schema?.libraries, options.schema?.code]);
+  }, [
+    options.schema?.libraries,
+    options.schema?.code,
+    options.sharedLanguageService,
+  ]);
 
   const selectNodeUnderCursor = async <
-    T extends { lineNumber: number; column: number }
+    T extends { lineNumber: number; column: number },
   >(
     model: monaco.editor.ITextModel,
     e: T,
@@ -123,6 +134,12 @@ export const useSchemaServices = (options: SchemaServicesOptions) => {
         selectNodeUnderCursor(model, p, selectedNodeId?.value?.name);
       }
     }
+    // reason: keyed on `tree` only — adding editorRef would run the cursor
+    // sync at editor mount (before the first tree change) at cursor offset
+    // -1, possibly selecting the wrong node; selectNodeUnderCursor is a
+    // fresh closure every render and reads options.select / the selected
+    // node name live, so adding it would re-run on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tree]);
 
   useEffect(() => {
@@ -130,6 +147,9 @@ export const useSchemaServices = (options: SchemaServicesOptions) => {
       const model = editorRef?.getModel();
       model?.setValue(options.schema?.code || "");
     }
+    // reason: keyed on options.schema only — adding editorRef would re-apply
+    // setValue at editor mount, resetting the editor's cursor/undo state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [options.schema]);
 
   useEffect(() => {
@@ -235,8 +255,14 @@ export const useSchemaServices = (options: SchemaServicesOptions) => {
       };
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
     return () => {};
+    // reason: provider registration is keyed on editor/monaco/options
+    // members. languageService is recreated exactly when options.schema
+    // (already a dep) changes, so providers can never hold a stale service;
+    // selectNodeUnderCursor and selectedNodeId.name are read live through
+    // the cursor-event closure — adding them would re-register ALL providers
+    // on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     editorRef,
     monacoRef,
@@ -258,16 +284,15 @@ export const useSchemaServices = (options: SchemaServicesOptions) => {
 
   useEffect(() => {
     if (internalCodeErrors && editorRef && monacoRef) {
-      setDecorationIds(
-        monacoSetDecorations(theme)({
-          codeErrors: internalCodeErrors,
-          decorationIds,
-          m: monacoRef,
-          monacoGql: editorRef,
-        })
-      );
+      const newDecorationIds = monacoSetDecorations(theme)({
+        codeErrors: internalCodeErrors,
+        decorationIds: decorationIdsRef.current,
+        m: monacoRef,
+        monacoGql: editorRef,
+      });
+      decorationIdsRef.current = newDecorationIds;
     }
-  }, [editorRef, monacoRef, internalCodeErrors]);
+  }, [editorRef, monacoRef, internalCodeErrors, theme]);
 
   return {
     receive,
@@ -309,7 +334,7 @@ export const useSchemaServices = (options: SchemaServicesOptions) => {
               );
             }
           }
-        } catch (error) {
+        } catch {
           //noop
         }
       },

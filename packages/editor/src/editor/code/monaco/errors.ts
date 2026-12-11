@@ -28,7 +28,7 @@ export const mapEditorErrorToMonacoDecoration = themed(
                   },
                   glyphMarginClassName: "monacoMarginError",
                 },
-              } as monaco.editor.IModelDeltaDecoration)
+              }) as monaco.editor.IModelDeltaDecoration
           ) || []
         );
       }

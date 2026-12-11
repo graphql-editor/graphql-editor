@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createContainer } from "unstated-next";
 import {
   AllTypes,
@@ -32,15 +32,21 @@ const useSortStateContainer = createContainer(() => {
   const [isInit, setIsInit] = useState(true);
   const [isUserOrder, setIsUserOrder] = useState(false);
 
-  const sortByTypes = (a: ParserField, b: ParserField) => {
-    const bValue = orderTypes.find((t) => t.name === b.data.type)
-      ? orderTypes.find((t) => t.name === b.data.type)!.value
-      : 0;
-    const aValue = orderTypes.find((t) => t.name === a.data.type)
-      ? orderTypes.find((t) => t.name === a.data.type)!.value
-      : 0;
-    return bValue - aValue || a.name.localeCompare(b.name);
-  };
+  // Reference-stable per orderTypes change: the comparator only reads
+  // orderTypes, so useCallback preserves behaviour while letting effects
+  // depend on it without re-running on every container re-render.
+  const sortByTypes = useCallback(
+    (a: ParserField, b: ParserField) => {
+      const bValue = orderTypes.find((t) => t.name === b.data.type)
+        ? orderTypes.find((t) => t.name === b.data.type)!.value
+        : 0;
+      const aValue = orderTypes.find((t) => t.name === a.data.type)
+        ? orderTypes.find((t) => t.name === a.data.type)!.value
+        : 0;
+      return bValue - aValue || a.name.localeCompare(b.name);
+    },
+    [orderTypes]
+  );
 
   const isTypeDefinition = (type?: AllTypes) =>
     !!type &&
@@ -72,10 +78,13 @@ const useSortStateContainer = createContainer(() => {
         }))
       );
     }
-  }, [tree]);
+  }, [tree, isInit, isUserOrder]);
 
-  const sortAlphabetically = (a: ParserField, b: ParserField) =>
-    a.name.localeCompare(b.name);
+  // Reference-stable: the comparator closes over nothing.
+  const sortAlphabetically = useCallback(
+    (a: ParserField, b: ParserField) => a.name.localeCompare(b.name),
+    []
+  );
 
   const isNodeBaseType = (nodeOperations: OperationType[] | undefined) =>
     nodeOperations &&

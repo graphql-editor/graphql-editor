@@ -1,4 +1,4 @@
-import React, { useEffect, useImperativeHandle } from "react";
+import React, { useCallback, useEffect, useImperativeHandle } from "react";
 import { Menu } from "./menu/Menu";
 import { CodePane, CodePaneApi, CodePaneProps, DiffSchema } from "./code";
 import { PassedSchema } from "@/Models";
@@ -54,7 +54,7 @@ const Main = styled.div`
 
 const Sidebar = styled.div`
   align-self: stretch;
-  z-index: 2;
+  z-index: ${({ theme }) => theme.zIndex.raised};
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -71,8 +71,10 @@ const ErrorOuterContainer = styled.div<{ isOverflow?: boolean }>`
   overflow-x: hidden;
 `;
 
-export interface EditorProps
-  extends Pick<CodePaneProps, "onContentChange" | "onEditorMount"> {
+export interface EditorProps extends Pick<
+  CodePaneProps,
+  "onContentChange" | "onEditorMount"
+> {
   // Code in editor is readonly
   readonly?: boolean;
   // Code and libraries
@@ -168,11 +170,12 @@ export const Editor = React.forwardRef<ExternalEditorAPI, EditorProps>(
 
     const codePaneApi: React.ForwardedRef<CodePaneApi> = React.createRef();
 
-    const reset = () => {
+    // Reference-stable: closes only over stable state setters.
+    const reset = useCallback(() => {
       setSnapshots([]);
       setUndos([]);
       setCodeErrors([]);
-    };
+    }, [setSnapshots, setUndos, setCodeErrors]);
 
     useImperativeHandle(
       ref,
@@ -201,7 +204,15 @@ export const Editor = React.forwardRef<ExternalEditorAPI, EditorProps>(
         },
         currentRoute: routes,
       }),
-      [set, setSelectedNodeId, allNodes, codePaneApi, routes]
+      [
+        set,
+        setSelectedNodeId,
+        allNodes,
+        codePaneApi,
+        routes,
+        selectedNodeId?.value?.id,
+        selectedNodeId?.justCreated,
+      ]
     );
     useEffect(() => {
       if (
@@ -211,25 +222,29 @@ export const Editor = React.forwardRef<ExternalEditorAPI, EditorProps>(
       ) {
         onNodeSelect(selectedNodeId?.value?.id);
       }
+      // reason: keyed on node id only by design — onNodeSelect is a consumer
+      // callback and selectedNodeId an object; adding either would re-fire
+      // the notification on every parent re-render or justCreated flip.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedNodeId?.value?.id]);
 
     useEffect(() => {
       isSortAlphabetically &&
         !isUserOrder &&
-        setTree({
-          nodes: tree.nodes.sort(sortByTypes),
-        });
-    }, [isSortAlphabetically, orderTypes]);
+        setTree((prevTree) => ({
+          nodes: [...prevTree.nodes].sort(sortByTypes),
+        }));
+    }, [isSortAlphabetically, isUserOrder, orderTypes, setTree, sortByTypes]);
 
     useEffect(() => {
       if (theme) {
         setTheme(theme);
       }
-    }, [theme]);
+    }, [theme, setTheme]);
 
     useEffect(() => {
       setReadonly(!!editorReadOnly);
-    }, [editorReadOnly]);
+    }, [editorReadOnly, setReadonly]);
 
     useEffect(() => {
       if (schema.libraries) {
@@ -241,7 +256,7 @@ export const Editor = React.forwardRef<ExternalEditorAPI, EditorProps>(
         setLibraryTree({ nodes: [] });
       }
       reset();
-    }, [schema.libraries]);
+    }, [schema.libraries, reset, setLibraryTree]);
 
     useEffect(() => {
       if (!tree || !!tree.schema) {
@@ -271,6 +286,13 @@ export const Editor = React.forwardRef<ExternalEditorAPI, EditorProps>(
         return;
       }
       onTreeChange?.(tree);
+      // reason: re-runs on tree change only. `schema` is a consumer prop
+      // whose .code changes on every keystroke — adding it would regenerate
+      // code from the tree per keystroke (and loop back via setSchema);
+      // onTreeChange is a consumer callback whose identity churn would
+      // re-fire the tree-change notification. The closure is re-read fresh
+      // on every tree-change run, so no stale value is possible.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [tree]);
 
     useEffect(() => {
@@ -278,7 +300,7 @@ export const Editor = React.forwardRef<ExternalEditorAPI, EditorProps>(
         return;
       }
       generateTreeFromSchema(schema);
-    }, [schema]);
+    }, [schema, generateTreeFromSchema]);
 
     useEffect(() => {
       if (onRouteChange && routes.source === "internal") {
@@ -286,6 +308,10 @@ export const Editor = React.forwardRef<ExternalEditorAPI, EditorProps>(
           ...routes,
         });
       }
+      // reason: keyed on routes.code/routes.pane only — onRouteChange is a
+      // consumer callback and adding the full `routes` object would notify
+      // the parent on unrelated route fields (files, navigationCollapsed).
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [routes.code, routes.pane]);
 
     const leafSchemaSelected = leafs ? !!leafs.current : true;
@@ -362,8 +388,8 @@ export const Editor = React.forwardRef<ExternalEditorAPI, EditorProps>(
                       !routes.pane
                         ? 100000
                         : routes.code === "on"
-                        ? sidebarSize
-                        : 0
+                          ? sidebarSize
+                          : 0
                     }
                     onChange={(v, passGraphValidation) => {
                       setSchema({

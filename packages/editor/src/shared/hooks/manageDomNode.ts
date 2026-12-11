@@ -7,8 +7,8 @@ export const manageDomNode = (
       Array.isArray(className)
         ? className.map((c) => `.${c}`).join(",")
         : parentClass
-        ? `.${parentClass} .${className}`
-        : `.${className}`
+          ? `.${parentClass} .${className}`
+          : `.${className}`
     );
   const addClassToAll = (addedClassName: string) => {
     selectAll().forEach((e) => e.classList.add(addedClassName));

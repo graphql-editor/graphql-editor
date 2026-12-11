@@ -21,15 +21,21 @@ export const Entry = styled.div<{ isActive?: boolean; leftLevel?: number }>`
 
 export const EntryText = styled.span`
   font-weight: 500;
-  font-size: 0.75rem;
+  font-size: ${({ theme }) => theme.fontSize.caption};
   color: currentColor;
 `;
 
 export const EntryInput = styled.input`
   font-weight: 500;
   border: 0;
-  outline: 0;
-  font-size: 0.75rem;
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.L2};
+    outline-offset: 2px;
+  }
+  font-size: ${({ theme }) => theme.fontSize.caption};
   color: currentColor;
   background-color: transparent;
 `;

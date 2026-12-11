@@ -44,45 +44,54 @@ function BaseSchemaEditor(
   } = useSchemaServices({
     ...props,
   });
+  // Destructured so effects can depend on plain identifiers instead of the
+  // `props` bag (whose identity changes when ANY prop changes).
+  const { onEditorMount, onLanguageServiceReady, onBlur } = props;
+  const themeName = props.options?.theme;
 
   useEffect(() => {
     if (editorRef) {
-      props.onEditorMount?.(editorRef);
+      onEditorMount?.(editorRef);
       editorRef?.revealPositionInCenter({ column: 0, lineNumber: 0 });
     }
-  }, [editorRef, props.onEditorMount]);
+  }, [editorRef, onEditorMount]);
 
   const { theme } = useTheme();
 
   useImperativeHandle(ref, () => ({ ...editorApi, receive }), [
-    languageService,
     receive,
+    editorApi,
   ]);
 
   useEffect(() => {
-    if (languageService && props.onLanguageServiceReady) {
-      props.onLanguageServiceReady(languageService);
+    if (languageService && onLanguageServiceReady) {
+      onLanguageServiceReady(languageService);
     }
-  }, [languageService, props.onLanguageServiceReady]);
+  }, [languageService, onLanguageServiceReady]);
 
   const [onBlurHandler, setOnBlurSubscription] =
     React.useState<monaco.IDisposable>();
 
   useEffect(() => {
-    if (editorRef && props.onBlur) {
+    if (editorRef && onBlur) {
       onBlurHandler?.dispose();
       const subscription = editorRef.onDidBlurEditorText(() => {
-        props.onBlur && props.onBlur(editorRef.getValue() || "");
+        onBlur(editorRef.getValue() || "");
       });
       setOnBlurSubscription(subscription);
     }
-  }, [props.onBlur, editorRef]);
+    // reason: onBlurHandler is intentionally omitted — it holds the
+    // subscription this effect creates; adding it would make the effect
+    // dispose the subscription it just created and re-subscribe on every
+    // run (an infinite dispose/subscribe cycle).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onBlur, editorRef]);
 
   useEffect(() => {
-    if (theme && props.options?.theme) {
-      monacoRef?.editor.defineTheme(props.options?.theme, MonacoTheme(theme));
+    if (theme && themeName) {
+      monacoRef?.editor.defineTheme(themeName, MonacoTheme(theme));
     }
-  }, [theme, monacoRef]);
+  }, [theme, monacoRef, themeName]);
   return (
     <MonacoEditor
       height={"auto"}
@@ -146,4 +155,7 @@ function BaseSchemaEditor(
   );
 }
 
-export const LiveSchemaEditor = React.forwardRef(BaseSchemaEditor);
+export const LiveSchemaEditor = React.forwardRef<
+  LiveSchemaEditorApi,
+  LiveSchemaEditorProps
+>(BaseSchemaEditor);

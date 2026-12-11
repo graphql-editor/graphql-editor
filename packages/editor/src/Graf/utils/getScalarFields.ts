@@ -18,5 +18,5 @@ export const getScalarFields = (node: ParserField, validScalars: string[]) =>
         value: a.value,
         directives: [],
         interfaces: [],
-      } as ParserField)
+      }) as ParserField
   );
