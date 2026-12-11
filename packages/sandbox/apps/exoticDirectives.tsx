@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { PassedSchema, GraphQLEditor } from "graphql-editor";
-import * as schemas from "../schema";
+import { exoticDirectives as exoticDirectivesFixture } from "../schema/exoticDirectives";
 
 export const exoticDirectives = () => {
   const [mySchema, setMySchema] = useState<PassedSchema>({
-    code: schemas.exoticDirectives,
+    code: exoticDirectivesFixture,
     libraries: "",
     source: "outside",
   });

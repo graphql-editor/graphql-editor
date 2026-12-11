@@ -1,12 +1,12 @@
 import React from "react";
 import { DiffSchema, GraphQLEditor } from "graphql-editor";
-import * as schemas from "../schema";
+import { versionedUsersLibraryLatest, versionedUsersLibrary01 } from "../schema/versioned";
 
 export type SchemasVersions = [DiffSchema, DiffSchema];
 
 const mockData: SchemasVersions = [
-  { content: schemas.versionedUsersLibrary01, name: "oldVersion" },
-  { content: schemas.versionedUsersLibraryLatest, name: "latest" },
+  { content: versionedUsersLibrary01, name: "oldVersion" },
+  { content: versionedUsersLibraryLatest, name: "latest" },
 ];
 export const diff = () => {
   return (
@@ -23,7 +23,7 @@ export const diff = () => {
       <GraphQLEditor
         path="diff"
         schema={{
-          code: schemas.versionedUsersLibraryLatest,
+          code: versionedUsersLibraryLatest,
           source: "outside",
         }}
         setSchema={() => {}}

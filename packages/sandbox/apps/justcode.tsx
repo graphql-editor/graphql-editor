@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import * as schemas from "../schema";
+import { exoticDirectives } from "../schema/exoticDirectives";
 import { ExternalEditorAPI, GraphQLSdlCodeDisplay } from "graphql-editor";
 
 export const justcode = () => {
@@ -18,7 +18,7 @@ export const justcode = () => {
       <GraphQLSdlCodeDisplay
         path="googlediff"
         ref={ref}
-        schema={{ code: schemas.exoticDirectives, source: "outside" }}
+        schema={{ code: exoticDirectives, source: "outside" }}
       />
     </div>
   );

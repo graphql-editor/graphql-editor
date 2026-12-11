@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { PassedSchema } from "graphql-editor";
-import * as schemas from "../schema";
+import { VeryLongSchema as VeryLongSchemaFixture } from "../schema/mmi";
 import { GraphQLEditor } from "graphql-editor";
 
 export const VeryLongSchema = () => {
   const [mySchema, setMySchema] = useState<PassedSchema>({
-    code: schemas.VeryLongSchema,
+    code: VeryLongSchemaFixture,
     libraries: "",
     source: "outside",
   });

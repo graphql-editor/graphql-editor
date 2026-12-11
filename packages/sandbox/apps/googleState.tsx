@@ -6,7 +6,7 @@ import {
   PassedSchema,
   EditorRoutes,
 } from "graphql-editor";
-import * as schemas from "../schema";
+import { billabeeSchema } from "../schema/billabee";
 
 const buttonStyle = {
   position: "absolute",
@@ -22,14 +22,14 @@ const buttonStyle = {
 
 export const googleState = () => {
   const [currentSchema, setCurrentSchema] = useState<PassedSchema>({
-    code: schemas.billabeeSchema,
+    code: billabeeSchema,
     libraries: "",
     source: "outside",
   });
   const [r, setR] = useState<EditorRoutes>({ code: "on", pane: "docs" });
   const [n, setN] = useState<string>("1392b05ce2df54");
 
-  const editorRef = useRef<ExternalEditorAPI>();
+  const editorRef = useRef<ExternalEditorAPI | undefined>(undefined);
 
   useEffect(() => {
     editorRef.current.selectNode(n);

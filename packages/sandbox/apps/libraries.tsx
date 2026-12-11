@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { GraphQLEditor, PassedSchema } from "graphql-editor";
-import * as schemas from "../schema";
+import { usersLibraryNew } from "../schema/userLibraryNew";
+import { finance } from "../schema/finance";
 
 export const libraries = () => {
   const [mySchema, setMySchema] = useState<PassedSchema>({
@@ -13,7 +14,7 @@ export const libraries = () => {
         setMySchema((s) => ({
           ...s,
           code: "",
-          libraries: schemas.usersLibraryNew,
+          libraries: usersLibraryNew,
         })),
       1000
     );
@@ -21,7 +22,7 @@ export const libraries = () => {
       () =>
         setMySchema((s) => ({
           ...s,
-          code: schemas.finance,
+          code: finance,
         })),
       2000
     );

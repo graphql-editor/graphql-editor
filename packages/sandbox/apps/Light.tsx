@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { GraphQLEditor, MainTheme, PassedSchema } from "graphql-editor";
-import * as schemas from "../schema";
+import { food } from "../schema/food";
 import { themeColors } from "@aexol-studio/styling-system";
 
 export const Light = () => {
   const [mySchema, setMySchema] = useState<PassedSchema>({
-    code: schemas.food,
+    code: food,
     libraries: "",
     source: "outside",
   });

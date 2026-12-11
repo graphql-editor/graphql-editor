@@ -1,6 +1,6 @@
 import React from "react";
 import { EmbeddedGraphQLEditor } from "graphql-editor";
-import * as schemas from "../schema";
+import { googleDirectionsNew } from "../schema/googleDiff";
 
 export const embeddedEditor = () => {
   return (
@@ -16,7 +16,7 @@ export const embeddedEditor = () => {
     >
       <EmbeddedGraphQLEditor
         schema={{
-          code: schemas.googleDirectionsNew,
+          code: googleDirectionsNew,
           libraries: "",
           source: "outside",
         }}

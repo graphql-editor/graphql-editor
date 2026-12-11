@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { GraphQLEditor, PassedSchema } from "graphql-editor";
-import * as schemas from "../schema";
+import { errorSchema } from "../schema/errorSchema";
 
 export const error = () => {
   const [mySchema, setMySchema] = useState<PassedSchema>({
-    code: schemas.errorSchema,
+    code: errorSchema,
     libraries: "",
     source: "outside",
   });

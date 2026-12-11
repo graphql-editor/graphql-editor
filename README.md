@@ -4,8 +4,8 @@
 <h3 align="center">Graph sorcery, that makes reading GraphQL schemas easier!</h3>
 <div align="center">
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge&label=license)](https://www.apache.org/licenses/LICENSE-2.0.html)
-[![stars](https://img.shields.io/github/stars/graphql-editor/graphql-editor?style=for-the-badge&label=stars)](https://github.com/apache/incubator-streampark/stargazers)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge&label=license)](https://github.com/graphql-editor/graphql-editor/blob/master/LICENSE.md)
+[![stars](https://img.shields.io/github/stars/graphql-editor/graphql-editor?style=for-the-badge&label=stars)](https://github.com/graphql-editor/graphql-editor/stargazers)
 [![npm](https://img.shields.io/npm/v/graphql-editor.svg?style=for-the-badge)](https://www.npmjs.com/package/graphql-editor)
 [![npm downloads](https://img.shields.io/npm/dt/graphql-editor.svg?style=for-the-badge)](https://www.npmjs.com/package/graphql-editor)
 [![Twitter](https://img.shields.io/twitter/follow/GraphQLEditor?label=follow&logo=twitter&style=for-the-badge)](https://twitter.com/GraphQLEditor)
@@ -37,6 +37,8 @@ With GraphQL Editor you can create visual diagrams without writing any code or p
 - [Table of contents](#table-of-contents)
 - [License](#license)
 - [Installation](#installation)
+- [Worker setup](#worker-setup)
+- [Monaco editor](#monaco-editor)
 - [GraphQL SDL Editor](#graphql-sdl-editor)
   - [Usage](#usage)
   - [GraphQLEditor component props](#graphqleditor-component-props)
@@ -77,6 +79,76 @@ npm i -D worker-loader css-loader file-loader webpack
 
 ```
 npm i  graphql-editor react react-dom monaco-editor @monaco-editor/react
+```
+
+<br />
+
+## Worker setup
+
+`graphql-editor` runs schema validation and graph layout in a Web Worker
+(`graphql-editor-worker`). On **webpack 5** nothing extra is needed — the
+library creates the worker with the native `new Worker(new URL(...))` API and
+webpack bundles it automatically:
+
+```js
+new Worker(new URL("./validation.worker.js", import.meta.url))
+```
+
+If your toolchain uses `worker-loader` instead (e.g. webpack 4, or when you need
+`inline` / `no-fallback` behavior), add a matching rule:
+
+```js
+// webpack.config.js
+module.exports = {
+  module: {
+    rules: [
+      {
+        test: /validation\.worker\.(j|t)s$/,
+        use: [{ loader: "worker-loader", options: { inline: "no-fallback" } }],
+      },
+    ],
+  },
+};
+```
+
+The worker entry is `packages/editor-worker/src/worker/validation.worker.ts`,
+emitted as `validation.worker.js`.
+
+<br />
+
+## Monaco editor
+
+The code editors are built on [Monaco](https://microsoft.github.io/monaco-editor/)
+via `@monaco-editor/react`, which loads Monaco from the jsDelivr CDN at runtime
+by default. Pin an explicit version so the demo stays reproducible and is
+unaffected by CDN-side changes:
+
+```tsx
+import { loader } from "@monaco-editor/react";
+
+loader.config({
+  paths: {
+    // Match the monaco-editor version you depend on.
+    vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.43.0/min/vs",
+  },
+});
+```
+
+To self-host Monaco instead of the CDN, install `monaco-editor` and pass it to
+the loader. Monaco's background language workers must then be registered through
+`MonacoEnvironment.getWorkerUrl` (or `getWorker`) so they resolve from your
+bundle — without it the editor renders but its workers fail to load:
+
+```tsx
+import * as monaco from "monaco-editor";
+import { loader } from "@monaco-editor/react";
+
+self.MonacoEnvironment = {
+  // Bundler-specific: return the URL of the bundled worker for each label.
+  getWorkerUrl: (_workerId, label) => `/workers/${label}.worker.js`,
+};
+
+loader.config({ monaco });
 ```
 
 <br />

@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { GraphQLEditor } from "graphql-editor";
 import { PassedSchema } from "graphql-editor";
-import * as schemas from "../schema";
+import { pizza } from "../schema/pizza";
+import { googleDirections } from "../schema/google";
+import { food } from "../schema/food";
 import { FTree } from "graphql-editor/lib/editor/files/FileTree";
 
 const leafs: Array<{
@@ -15,7 +17,7 @@ const leafs: Array<{
   },
   {
     dir: "src/modules/google/schema.graphql",
-    content: schemas.googleDirections,
+    content: googleDirections,
   },
   {
     dir: "src/modules/pizza",
@@ -23,7 +25,7 @@ const leafs: Array<{
   },
   {
     dir: "src/modules/pizza/schema.graphql",
-    content: schemas.pizza,
+    content: pizza,
   },
   {
     dir: "src/modules2/google",
@@ -31,7 +33,7 @@ const leafs: Array<{
   },
   {
     dir: "src/modules2/google/schema.graphql",
-    content: schemas.googleDirections,
+    content: googleDirections,
   },
   {
     dir: "src/module2s/pizza",
@@ -39,7 +41,7 @@ const leafs: Array<{
   },
   {
     dir: "src/modules2/pizza/schema.graphql",
-    content: schemas.pizza,
+    content: pizza,
   },
   {
     dir: "src/module3s/google",
@@ -47,7 +49,7 @@ const leafs: Array<{
   },
   {
     dir: "src/module3s/google/schema.graphql",
-    content: schemas.googleDirections,
+    content: googleDirections,
   },
   {
     dir: "src/module3s/pizza",
@@ -55,7 +57,7 @@ const leafs: Array<{
   },
   {
     dir: "src/module3s/pizza/schema.graphql",
-    content: schemas.pizza,
+    content: pizza,
   },
   {
     dir: "src/modules4/google",
@@ -63,7 +65,7 @@ const leafs: Array<{
   },
   {
     dir: "src/modules4/google/schema.graphql",
-    content: schemas.googleDirections,
+    content: googleDirections,
   },
   {
     dir: "src/modules4/pizza",
@@ -71,7 +73,7 @@ const leafs: Array<{
   },
   {
     dir: "src/modules4/pizza/schema.graphql",
-    content: schemas.pizza,
+    content: pizza,
   },
   {
     dir: "src/modules5/google",
@@ -79,7 +81,7 @@ const leafs: Array<{
   },
   {
     dir: "src/modules5/google/schema.graphql",
-    content: schemas.googleDirections,
+    content: googleDirections,
   },
   {
     dir: "src/modules5/pizza",
@@ -87,7 +89,7 @@ const leafs: Array<{
   },
   {
     dir: "src/modules5/pizza/schema.graphql",
-    content: schemas.pizza,
+    content: pizza,
   },
   {
     dir: "src/main",
@@ -95,7 +97,7 @@ const leafs: Array<{
   },
   {
     dir: "src/main/schema.graphql",
-    content: schemas.food,
+    content: food,
   },
   {
     dir: "src/qqq",

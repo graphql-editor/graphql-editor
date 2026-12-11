@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { PassedSchema } from "graphql-editor";
-import * as schemas from "../schema";
+import { saleor } from "../schema/saleor";
 import { GraphQLGqlEditor } from "graphql-editor";
 
 export const GqlSaleor = () => {
   const [mySchema] = useState<PassedSchema>({
-    code: schemas.saleor,
+    code: saleor,
     libraries: "",
     source: "outside",
   });

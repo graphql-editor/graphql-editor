@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { GraphQLEditor, PassedSchema } from "graphql-editor";
-import * as schemas from "../schema";
+import { usersLibraryNew } from "../schema/userLibraryNew";
 
 export const librariesEmptyCode = () => {
   const [mySchema, setMySchema] = useState<PassedSchema>({
     code: "",
-    libraries: schemas.usersLibraryNew,
+    libraries: usersLibraryNew,
     source: "outside",
   });
   return (

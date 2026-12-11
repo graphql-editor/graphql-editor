@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { GraphQLEditor } from "graphql-editor";
 import { PassedSchema } from "graphql-editor";
-import * as schemas from "../schema";
+import { food } from "../schema/food";
 
 export const readonly = () => {
   const [mySchema, setMySchema] = useState<PassedSchema>({
-    code: schemas.food,
+    code: food,
     libraries: "",
     source: "outside",
   });

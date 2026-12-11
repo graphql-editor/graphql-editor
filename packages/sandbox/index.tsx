@@ -1,10 +1,22 @@
 import { themeColors } from "@aexol-studio/styling-system";
 import styled from "@emotion/styled";
 import { vars } from "graphql-editor";
-import React from "react";
+import React, { Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import * as apps from "./apps";
+import { apps, appDescriptions } from "./apps";
 import { Global, css } from "@emotion/react";
+import { loader } from "@monaco-editor/react";
+
+// Pin the Monaco CDN build to the monaco-editor version installed in this
+// repo (0.43.0). By default @monaco-editor/react loads the FLOATING latest
+// build from jsdelivr at runtime; pinning keeps the demo reproducible and
+// immune to a CDN-side major bump. See the README "Monaco editor" section
+// for the self-hosted alternative.
+loader.config({
+  paths: {
+    vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.43.0/min/vs",
+  },
+});
 
 const MainTheme = themeColors("graphqleditor", "dark");
 const fontFamilySans = "Arial";
@@ -43,6 +55,14 @@ const Tile = styled.a`
 
 const Title = styled.div`
   margin: 10px;
+`;
+const Loading = styled.div`
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: ${MainTheme.text.default};
 `;
 const GlobalStyles = () => (
   <>
@@ -113,8 +133,12 @@ const GlobalStyles = () => (
             font-family: inherit;
           }
         }
-        *:focus {
+        :focus:not(:focus-visible) {
           outline: none;
+        }
+        :focus-visible {
+          outline: 2px solid ${MainTheme.accent.L2};
+          outline-offset: 2px;
         }
       `}
     />
@@ -132,7 +156,7 @@ export const AppList = () => {
         {Object.keys(apps).map((app) => (
           <Tile key={app} href={`/?a=${app}`}>
             <b>{app}</b>
-            <p>{apps[app].description}</p>
+            <p>{appDescriptions[app as AppType]}</p>
           </Tile>
         ))}
       </Main>
@@ -146,10 +170,15 @@ export const App = () => {
   if (!p) {
     return <AppList />;
   }
+  // Same lookup as before (`apps[p]()`); an unknown key stays a hard error,
+  // exactly as the old eager registry produced (undefined is not callable).
+  const SelectedApp = apps[p as AppType];
   return (
     <Styler>
       <GlobalStyles />
-      {apps[p]()}
+      <Suspense fallback={<Loading>Loading example…</Loading>}>
+        <SelectedApp />
+      </Suspense>
     </Styler>
   );
 };

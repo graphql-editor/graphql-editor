@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { GraphQLEditor, PassedSchema } from "graphql-editor";
-import * as schemas from "../schema";
+import { github as githubSchema } from "../schema/github";
 
 export const github = () => {
   const [mySchema, setMySchema] = useState<PassedSchema>({
-    code: schemas.github,
+    code: githubSchema,
     libraries: "",
     source: "outside",
   });
