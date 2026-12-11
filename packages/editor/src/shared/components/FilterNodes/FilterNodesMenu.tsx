@@ -5,6 +5,7 @@ import styled from "@emotion/styled";
 import { transition } from "@/vars";
 import { Check, Stack } from "@aexol-studio/styling-system";
 import { useRelationsState } from "@/state/containers";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 interface NodeChangeFieldTypeMenuProps {
   hideMenu: () => void;
@@ -48,7 +49,7 @@ export const FilterNodesMenu = React.forwardRef<
         </CreateNodeItem>
         {selectableFilters.map(([label, value]) => (
           <CreateNodeItem
-            type={label}
+            $type={label}
             key={label}
             active={!omitNodes?.[value]}
             onClick={() => {
@@ -67,14 +68,17 @@ export const FilterNodesMenu = React.forwardRef<
   );
 });
 
-const CreateNodeItem = styled.div<{ type?: string; active?: boolean }>`
+const CreateNodeItem = styled(InteractiveButton)<{
+  $type?: string;
+  active?: boolean;
+}>`
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0 1rem;
   height: 2rem;
-  font-size: 0.75rem;
-  cursor: pointer;
+  font-size: ${({ theme }) => theme.fontSize.caption};
+  width: 100%;
   color: ${({ theme, active }) =>
     active ? theme.text.default : theme.text.disabled};
   svg {
@@ -84,9 +88,9 @@ const CreateNodeItem = styled.div<{ type?: string; active?: boolean }>`
 
   background-color: ${({ theme }) => theme.neutrals.L6};
   border-left: 1px solid
-    ${({ type, theme }) =>
-      type
-        ? theme.colors[type as keyof typeof theme.colors]
+    ${({ $type, theme }) =>
+      $type
+        ? theme.colors[$type as keyof typeof theme.colors]
         : theme.text.default};
   transition: ${transition};
   border-radius: ${(p) => p.theme.border.primary.radius};
@@ -95,7 +99,7 @@ const CreateNodeItem = styled.div<{ type?: string; active?: boolean }>`
   }
 `;
 const CreateNodeName = styled.div`
-  font-size: 0.75rem;
+  font-size: ${({ theme }) => theme.fontSize.caption};
 `;
 
 const PaddingContainer = styled(Stack)`

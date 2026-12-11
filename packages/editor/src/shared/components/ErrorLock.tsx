@@ -13,7 +13,7 @@ const Main = styled.div`
 
 const Message = styled.textarea`
   font-family: ${({ theme }) => theme.fontFamily};
-  font-size: 14px;
+  font-size: ${({ theme }) => theme.fontSize.body};
   padding: 30px;
   color: ${({ theme }) => theme.alert.error.L2};
   background-color: ${({ theme }) => theme.neutrals.L6};

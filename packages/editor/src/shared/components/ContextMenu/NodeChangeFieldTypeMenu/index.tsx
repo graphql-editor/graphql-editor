@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ResolveCreateField } from '@/GraphQL/Resolve';
-import { getTypeName, ParserField } from 'graphql-js-tree';
-import { useTreesState } from '@/state/containers/trees';
+import React, { useEffect, useMemo, useState } from "react";
+import { ResolveCreateField } from "@/GraphQL/Resolve";
+import { getTypeName, ParserField } from "graphql-js-tree";
+import { useTreesState } from "@/state/containers/trees";
 import {
   Menu,
   MenuScrollingArea,
   MenuSearch,
   TypedMenuItem,
-} from '@/Graf/Node/components';
-import { sortNodes } from '@/shared/components/ContextMenu/sort';
+} from "@/Graf/Node/components";
+import { sortNodes } from "@/shared/components/ContextMenu/sort";
 
 interface NodeChangeFieldTypeMenuProps {
   node: ParserField;
@@ -21,16 +21,16 @@ export const NodeChangeFieldTypeMenu = React.forwardRef<
   NodeChangeFieldTypeMenuProps
 >(({ node, hideMenu, onSelectType, ...props }, ref) => {
   const { allNodes } = useTreesState();
-  const [menuSearchValue, setMenuSearchValue] = useState('');
+  const [menuSearchValue, setMenuSearchValue] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const creationNodes = useMemo(
     () => ResolveCreateField(node, allNodes.nodes) || [],
-    [allNodes, node],
+    [allNodes, node]
   );
   const filteredNodes = useMemo(
     () => sortNodes(menuSearchValue, creationNodes),
-    [creationNodes, menuSearchValue],
+    [creationNodes, menuSearchValue]
   );
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export const NodeChangeFieldTypeMenu = React.forwardRef<
     <Menu
       {...props}
       ref={ref}
-      menuName={'Change type'}
+      menuName={"Change type"}
       onScroll={(e) => e.stopPropagation()}
       hideMenu={hideMenu}
     >

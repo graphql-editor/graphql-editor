@@ -339,7 +339,7 @@ export class Utils {
   };
 }
 const checkIfURLisLocalRegex = new RegExp(
-  /^(?:(https?):\/\/)?(localhost|127\.(\d+).*)(?::\d{2,5})?(?:[\/?#]\S*)?$/
+  /^(?:(https?):\/\/)?(localhost|127\.(\d+).*)(?::\d{2,5})?(?:[/?#]\S*)?$/
 );
 
 const checkIfURLisLocal = (url: string) => checkIfURLisLocalRegex.test(url);

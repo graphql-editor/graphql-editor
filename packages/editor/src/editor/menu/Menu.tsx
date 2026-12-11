@@ -17,11 +17,12 @@ import { PassedSchema } from "@/Models";
 import { ImportSchema } from "@/shared/dialogs/ImportSchema";
 import { useFileOperations } from "@/editor/menu/Tools/FileOperations";
 import { dataIt } from "@/Models/dataIds";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 const Sidebar = styled.div`
   background: ${({ theme }) => theme.neutrals.L6};
   color: ${({ theme }) => theme.text.disabled};
-  z-index: 4;
+  z-index: ${({ theme }) => theme.zIndex.floating};
   border: 0 solid ${({ theme }) => theme.neutrals.L8};
   border-right-width: 2px;
   border-left-width: 2px;
@@ -37,7 +38,7 @@ const Filler = styled.div`
   background-color: ${({ theme }) => theme.neutrals.L6};
 `;
 
-const MenuItem = styled.div<{
+const MenuItem = styled(InteractiveButton)<{
   isDisabled?: boolean;
   rotateItem?: boolean;
 }>`
@@ -51,6 +52,7 @@ const MenuItem = styled.div<{
   height: 2rem;
   font-family: ${({ theme }) => theme.fontFamilySans};
   cursor: ${({ isDisabled }) => (isDisabled ? "not-allowed" : "pointer")};
+  ${({ isDisabled }) => (isDisabled ? "pointer-events: none;" : "")}
   transition: all 0.25s ease;
   overflow: visible;
   user-select: none;
@@ -81,12 +83,7 @@ const MenuItem = styled.div<{
 `;
 
 export type ActiveSource =
-  | "relation"
-  | "docs"
-  | "code"
-  | "navigation"
-  | "routing"
-  | "deFocus";
+  "relation" | "docs" | "code" | "navigation" | "routing" | "deFocus";
 export type ActivePane = "diff" | "relation" | "docs";
 export interface MenuProps {
   setToggleCode: (v: boolean) => void;
@@ -153,6 +150,7 @@ export const Menu = ({
         <Tooltip title="Toggle Code" position="right-bottom">
           <MenuItem
             className={toggleCode ? "toggle-active" : ""}
+            aria-label="Toggle code"
             onClick={() => {
               if (!activePane || activePane === "diff") return;
               setToggleCode(!toggleCode);
@@ -167,6 +165,7 @@ export const Menu = ({
           <Tooltip title="Toggle files" position="right-bottom">
             <MenuItem
               className={toggleFiles ? "toggle-active" : ""}
+              aria-label="Toggle files"
               onClick={() => {
                 setToggleFiles(!toggleFiles);
               }}
@@ -180,6 +179,7 @@ export const Menu = ({
           <Tooltip title="Relations" position="right-center">
             <MenuItem
               className={activePane === "relation" ? "active" : ""}
+              aria-label="Relations"
               onClick={() => {
                 if (activePane === "relation" && toggleCode) {
                   setActivePane(undefined);
@@ -197,6 +197,7 @@ export const Menu = ({
           <Tooltip title="Documentation" position="right-center">
             <MenuItem
               className={activePane === "docs" ? "active" : ""}
+              aria-label="Documentation"
               onClick={() => {
                 if (activePane === "docs" && toggleCode) {
                   setActivePane(undefined);
@@ -214,6 +215,7 @@ export const Menu = ({
           <Tooltip title="Compare versions" position="right-center">
             <MenuItem
               className={activePane === "diff" ? "active" : ""}
+              aria-label="Compare versions"
               onClick={() => setActivePane("diff")}
               {...dataIt("menuDiff")}
             >
@@ -230,7 +232,11 @@ export const Menu = ({
             distanceX="10px"
           >
             <Tooltip title="Export schema" position="right-center">
-              <MenuItem {...dataIt("menuExport")} data-tour="export">
+              <MenuItem
+                {...dataIt("menuExport")}
+                aria-label="Export schema"
+                data-tour="export"
+              >
                 <ArrowNarrowUpMove />
               </MenuItem>
             </Tooltip>
@@ -240,6 +246,7 @@ export const Menu = ({
           <Tooltip title="Import schema" position="right-center">
             <MenuItem
               {...dataIt("menuImport")}
+              aria-label="Import schema"
               onClick={() => setImportOpen(true)}
               data-tour="import"
             >

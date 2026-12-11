@@ -18,7 +18,7 @@ interface TitleProps {
 const Title = styled.div<TitleProps>`
   font-family: ${({ theme }) => theme.fontFamilySans};
   font-weight: 600;
-  font-size: 14px;
+  font-size: ${({ theme }) => theme.fontSize.body};
   cursor: ${({ empty }) => (empty ? "auto" : "pointer")};
   color: ${({ theme, empty }) =>
     empty ? theme.text.disabled : theme.text.active};

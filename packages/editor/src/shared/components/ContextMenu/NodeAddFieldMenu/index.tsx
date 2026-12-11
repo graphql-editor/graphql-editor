@@ -38,7 +38,7 @@ export const NodeAddFieldMenu = React.forwardRef<
 
   const creationNodes = useMemo(
     () => ResolveCreateField(node, allNodes.nodes) || [],
-    [allNodes]
+    [allNodes, node]
   );
 
   const filteredNodes = useMemo(

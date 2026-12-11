@@ -9,12 +9,18 @@ const Main = styled.textarea`
   width: 100%;
   border: 0;
   resize: none;
-  outline: none;
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.L2};
+    outline-offset: 2px;
+  }
   cursor: pointer;
   border-top-left-radius: 0.5rem;
   border-top-right-radius: 0.5rem;
   font-family: ${({ theme }) => theme.fontFamilySans};
-  font-size: 14px;
+  font-size: ${({ theme }) => theme.fontSize.body};
   &:focus {
     cursor: auto;
   }
@@ -51,6 +57,11 @@ export const ActiveDescription: React.FC<{
         onChange(destroyRef.current);
       }
     };
+    // reason: unmount-only cleanup — the description commit must fire exactly
+    // once when the component leaves the tree. Adding `onChange`/`isLocked`
+    // would re-run the cleanup and fire a spurious commit whenever the
+    // callback identity or lock state changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

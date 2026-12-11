@@ -1,16 +1,17 @@
 import React from "react";
 import styled from "@emotion/styled";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 interface MenuItemProps {
   onClick?: () => void;
   children?: React.ReactNode;
 }
 
-const Main = styled.div`
+const Main = styled(InteractiveButton)`
   display: flex;
   padding: 6px 12px;
-  font-size: 14px;
-  cursor: pointer;
+  font-size: ${({ theme }) => theme.fontSize.body};
+  width: 100%;
   scroll-snap-align: end;
 `;
 

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import styled from "@emotion/styled";
-import { GRAF_FIELD_NAME_SIZE } from "@/Graf/constants";
 import { useDraggable } from "@/Graf/state/draggable";
 import { Tooltip } from "@aexol-studio/styling-system";
 
@@ -10,7 +9,7 @@ const Input = styled.input<{ isError?: boolean; isEditable?: boolean }>`
   min-width: auto;
   padding: 0;
   font-family: ${({ theme }) => theme.fontFamilySans};
-  font-size: ${GRAF_FIELD_NAME_SIZE}px;
+  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
   color: inherit;
 `;
 
@@ -51,6 +50,11 @@ export const EditableText: React.FC<{
         onChange(valueRef.current);
       }
     };
+    // reason: unmount-only cleanup — the notification must fire exactly once
+    // when the component leaves the tree. Adding `onChange` would re-run the
+    // cleanup (firing a spurious change notification) whenever the callback
+    // identity changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -59,7 +63,7 @@ export const EditableText: React.FC<{
 
   useEffect(() => {
     setIsError(exclude.includes(editedValue));
-  }, [editedValue]);
+  }, [editedValue, exclude]);
 
   useEffect(() => {
     if (spanRef.current?.offsetWidth && inputRef.current) {
@@ -80,7 +84,7 @@ export const EditableText: React.FC<{
               style={{ ...style }}
               onFocus={() => setDraggable(false)}
               onMouseDown={() => setDraggable(false)}
-              onBlur={(e) => {
+              onBlur={() => {
                 checkEdit();
               }}
               onClick={(e) => (e.target as any).focus()}
@@ -113,5 +117,5 @@ const HiddenSpan = styled.span`
   left: 0;
   position: absolute;
   pointer-events: none;
-  font-size: ${GRAF_FIELD_NAME_SIZE}px;
+  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
 `;

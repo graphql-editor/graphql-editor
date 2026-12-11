@@ -12,6 +12,7 @@ import {
   MenuScrollingArea,
 } from "@/Graf/Node/components/Menu";
 import { dataIt } from "@/Models";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 interface NodeInterfaceProps {
   onDelete: () => void;
@@ -20,13 +21,12 @@ interface NodeInterfaceProps {
   isLocked?: boolean;
 }
 
-const NodeInterfaceBlock = styled.div<{ isLocked?: boolean }>`
+const NodeInterfaceBlock = styled(InteractiveButton)<{ isLocked?: boolean }>`
   padding: 0.25rem 0.5rem;
   color: ${({ theme }) => theme.colors.interface};
-  font-size: 12px;
+  font-size: ${({ theme }) => theme.fontSize.caption};
   border-radius: ${(p) => p.theme.border.primary.radius};
   position: relative;
-  cursor: pointer;
   border: 1px solid currentColor;
   &:hover {
     border: 1px ${({ isLocked }) => (isLocked ? "solid" : "dashed")}
@@ -90,13 +90,12 @@ interface CreateNodeInterfaceProps {
   isLocked?: boolean;
   node: ParserField;
 }
-const CreateNodeInterfaceBlock = styled.div`
+const CreateNodeInterfaceBlock = styled(InteractiveButton)`
   padding: 0.25rem 0.5rem;
-  font-size: 12px;
+  font-size: ${({ theme }) => theme.fontSize.caption};
   color: ${({ theme }) => theme.text.default};
   border-radius: ${(p) => p.theme.radius}px;
   position: relative;
-  cursor: pointer;
   border: 1px dashed currentColor;
   transition: ${transition};
   svg {

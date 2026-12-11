@@ -33,7 +33,7 @@ export const Docs = () => {
       },
     });
     return mounted.dispose;
-  }, []);
+  }, [mount]);
 
   const node = activeNode || queryNode;
 

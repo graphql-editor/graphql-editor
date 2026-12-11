@@ -3,13 +3,12 @@ import { ParserField } from "graphql-js-tree";
 import styled from "@emotion/styled";
 import { EditableText } from "@/Graf/Node/Field/EditableText";
 import { ActiveGrafType } from "@/Graf/Node/Field/ActiveGrafType";
-import { GRAF_FIELD_NAME_SIZE } from "@/Graf/constants";
 import { dataIt } from "@/Models";
 
 const Main = styled.div`
   display: flex;
   flex-flow: row wrap;
-  font-size: ${GRAF_FIELD_NAME_SIZE}px;
+  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
   gap: 0.1rem;
 `;
 

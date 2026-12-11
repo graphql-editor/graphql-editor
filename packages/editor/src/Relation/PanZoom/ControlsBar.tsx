@@ -1,10 +1,10 @@
-import React from "react";
+import React, { useRef } from "react";
 import { useTreesState } from "@/state/containers/trees";
 import { useRelationsState } from "@/state/containers";
 import styled from "@emotion/styled";
 import * as vars from "@/vars";
 import { TopBar } from "@/shared/components/TopBar";
-import { useControls } from "react-zoom-pan-pinch";
+import { useControls, useTransformEffect } from "react-zoom-pan-pinch";
 import { NewNode } from "@/shared/components/NewNode";
 import {
   Checkbox,
@@ -20,6 +20,7 @@ import {
 import { DOMClassNames } from "@/shared/hooks/DOMClassNames";
 import { FilterNodes } from "@/shared/components/FilterNodes";
 import { dataIt } from "@/Models/dataIds";
+import { InteractiveButton } from "@/shared/components/Interactive";
 export const ControlsBar: React.FC<{
   downloadPng: () => void;
   triggerResimulation: () => void;
@@ -29,6 +30,20 @@ export const ControlsBar: React.FC<{
     useTreesState();
 
   const { zoomIn, zoomOut } = useControls();
+  // Live zoom indicator: react-zoom-pan-pinch fires the transform effect on
+  // every zoom/pan/reset, so the label tracks the real scale without
+  // re-rendering the whole bar. This is the single authoritative writer of
+  // the label: every PanZoom instance renders its own ControlsBar, so the
+  // ref always points at the span of THIS instance's transform context
+  // (no parentClass DOM query needed). The span keeps its DOMClassNames
+  // class for styling/tests.
+  const zoomLabelRef = useRef<HTMLSpanElement>(null);
+  useTransformEffect((r) => {
+    const pct = `${Math.round(r.state.scale * 100)}%`;
+    if (zoomLabelRef.current && zoomLabelRef.current.textContent !== pct) {
+      zoomLabelRef.current.textContent = pct;
+    }
+  });
   const { fieldsOn, setFieldsOn, libraryNodesOn, setLibraryNodesOn } =
     useRelationsState();
 
@@ -66,6 +81,7 @@ export const ControlsBar: React.FC<{
             <IconWrapper
               {...dataIt("relationsOnly")}
               active={!fieldsOn}
+              aria-label={fieldsOn ? "Show relations only" : "Show all nodes"}
               onClick={() => {
                 setFieldsOn(!fieldsOn);
               }}
@@ -74,16 +90,16 @@ export const ControlsBar: React.FC<{
             </IconWrapper>
           </Tooltip>
           <Tooltip title="Export to png" position="left-bottom">
-            <IconWrapper {...dataIt("export")} onClick={() => downloadPng()}>
+            <IconWrapper
+              {...dataIt("export")}
+              aria-label="Export to png"
+              onClick={() => downloadPng()}
+            >
               <ImageSquareCheck />
             </IconWrapper>
           </Tooltip>
           <ZoomWrapper>
-            <IconWrapper
-              onClick={() => {
-                zoomOut(step);
-              }}
-            >
+            <IconWrapper aria-label="Zoom out" onClick={() => zoomOut(step)}>
               <Minus />
             </IconWrapper>
             <Tooltip
@@ -91,14 +107,15 @@ export const ControlsBar: React.FC<{
               title="Click ctrl/cmd + scroll mouse to zoom"
             >
               <TooltippedZoom {...dataIt("zoom")}>
-                <span className={`${DOMClassNames.topBarZoom}`}>100%</span>
+                <span
+                  ref={zoomLabelRef}
+                  className={`${DOMClassNames.topBarZoom}`}
+                >
+                  100%
+                </span>
               </TooltippedZoom>
             </Tooltip>
-            <IconWrapper
-              onClick={() => {
-                zoomIn(step);
-              }}
-            >
+            <IconWrapper aria-label="Zoom in" onClick={() => zoomIn(step)}>
               <Plus />
             </IconWrapper>
           </ZoomWrapper>
@@ -118,7 +135,7 @@ const SpanFlow = styled.span`
 `;
 const TooltippedZoom = styled.div`
   position: relative;
-  font-size: 0.875rem;
+  font-size: ${({ theme }) => theme.fontSize.body};
   font-weight: 500;
   background: transparent;
   width: 4ch;
@@ -131,13 +148,12 @@ const TooltippedZoom = styled.div`
   justify-content: center;
   align-items: center;
 `;
-const IconWrapper = styled.div<{ active?: boolean }>`
+const IconWrapper = styled(InteractiveButton)<{ active?: boolean }>`
   position: relative;
-  font-size: 12px;
+  font-size: ${({ theme }) => theme.fontSize.caption};
   font-weight: 500;
   color: ${({ theme, active }) =>
     active ? theme.text.active : theme.text.disabled};
-  cursor: pointer;
   display: flex;
   user-select: none;
   transition: ${vars.transition};
@@ -151,13 +167,13 @@ const ZoomWrapper = styled.div`
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 0.275rem 0.75rem;
+  padding: ${({ theme }) => theme.space.xxs} ${({ theme }) => theme.space.md};
   background-color: ${({ theme }) => theme.neutrals.L7};
   border-color: ${({ theme }) => theme.neutrals.L2};
   border-style: solid;
   border-width: 1px;
   border-radius: ${(p) => p.theme.border.primary.radius};
-  gap: 8px;
+  gap: ${({ theme }) => theme.space.sm};
   font-family: ${({ theme }) => theme.fontFamilySans};
 `;
 

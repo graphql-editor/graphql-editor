@@ -6,6 +6,7 @@ import {
 } from "@/shared/components/ContextMenu";
 import { ParserField } from "graphql-js-tree";
 import { transition } from "@/vars";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 interface NodeDirectiveProps {
   onDelete: () => void;
@@ -13,14 +14,13 @@ interface NodeDirectiveProps {
   children?: React.ReactNode;
 }
 
-const NodeDirectiveBlock = styled.div<{ isLocked?: boolean }>`
+const NodeDirectiveBlock = styled(InteractiveButton)<{ isLocked?: boolean }>`
   padding: 0.25rem 0.5rem;
   color: ${({ theme }) => theme.colors.directive};
-  font-size: 12px;
+  font-size: ${({ theme }) => theme.fontSize.caption};
   border-radius: ${(p) => p.theme.border.primary.radius};
   position: relative;
   transition: ${transition};
-  cursor: pointer;
   border: 1px solid currentColor;
   &:hover {
     border: 1px ${({ isLocked }) => (isLocked ? "solid" : "dashed")}
@@ -52,13 +52,12 @@ interface CreateNodeDirectiveProps {
   isLocked?: boolean;
   node: ParserField;
 }
-const CreateDirectiveBlock = styled.div`
+const CreateDirectiveBlock = styled(InteractiveButton)`
   padding: 0.25rem 0.5rem;
-  font-size: 12px;
+  font-size: ${({ theme }) => theme.fontSize.caption};
   color: ${({ theme }) => theme.text.default};
   border-radius: ${(p) => p.theme.border.primary.radius};
   position: relative;
-  cursor: pointer;
   border: 1px dashed currentColor;
   transition: ${transition};
   svg {

@@ -3,6 +3,7 @@ import { ParserField, getTypeName } from "graphql-js-tree";
 
 import styled from "@emotion/styled";
 import { EditorTheme } from "@/gshared/theme/MainTheme";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 interface MenuItemProps {
   node: ParserField;
@@ -12,11 +13,11 @@ interface MenuItemProps {
 
 type NodeTypes = keyof EditorTheme["colors"];
 
-const Main = styled.div`
+const Main = styled(InteractiveButton)`
   display: flex;
   padding: 8px 16px;
-  font-size: 14px;
-  cursor: pointer;
+  font-size: ${({ theme }) => theme.fontSize.body};
+  width: 100%;
   scroll-snap-align: end;
 `;
 const MenuItemText = styled.span<{ nodeType: NodeTypes }>`

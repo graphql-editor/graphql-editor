@@ -9,6 +9,7 @@ import { transition } from "@/vars";
 import { Eye, EyeSlash, Tooltip } from "@aexol-studio/styling-system";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 import {
   ParserField,
@@ -49,7 +50,7 @@ const TopMenusWrapper = styled.div`
   width: 100%;
   top: 0;
   background: ${({ theme }) => theme.neutrals.L6};
-  z-index: 2;
+  z-index: ${({ theme }) => theme.zIndex.raised};
   padding: 1rem;
 `;
 const SearchWrapper = styled.div`
@@ -60,13 +61,12 @@ const SearchWrapper = styled.div`
   justify-content: space-between;
 `;
 
-const VisibilityBox = styled.div`
+const VisibilityBox = styled(InteractiveButton)`
   display: flex;
   justify-content: flex-end;
   align-items: center;
   font-family: ${({ theme }) => theme.fontFamilySans};
-  font-size: 14px;
-  cursor: pointer;
+  font-size: ${({ theme }) => theme.fontSize.body};
   color: ${({ theme }) => theme.text.disabled};
   transition: ${transition};
   :hover {
@@ -74,12 +74,11 @@ const VisibilityBox = styled.div`
   }
   svg {
     stroke-width: 2px;
-    cursor: pointer;
   }
 `;
 
 const Header = styled.div`
-  font-size: 16px;
+  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
   font-family: ${({ theme }) => theme.fontFamilySans};
   font-weight: 500;
   color: ${({ theme }) => theme.text.disabled};
@@ -153,7 +152,7 @@ export const NodeNavigation = ({
       },
     });
     return mounted.dispose;
-  }, []);
+  }, [mount]);
 
   const splittedNodes = useMemo(() => {
     const enumNodes: ParserField[] = [];
@@ -288,6 +287,7 @@ export const NodeNavigation = ({
     focusedNodes,
     focusMode,
     typeRelatedToFocusedNode,
+    sortAlphabetically,
   ]);
 
   const allExtensionNodes = splittedNodes.extTypeNodes.concat(
@@ -324,13 +324,19 @@ export const NodeNavigation = ({
               <>
                 {allVisible ? (
                   <Tooltip title="hide all" position="left-bottom">
-                    <VisibilityBox onClick={hideRelationNodes}>
+                    <VisibilityBox
+                      aria-label="Hide all"
+                      onClick={hideRelationNodes}
+                    >
                       <EyeSlash />
                     </VisibilityBox>
                   </Tooltip>
                 ) : (
                   <Tooltip title="show all" position="left-bottom">
-                    <VisibilityBox onClick={showRelationNodes}>
+                    <VisibilityBox
+                      aria-label="Show all"
+                      onClick={showRelationNodes}
+                    >
                       <Eye />
                     </VisibilityBox>
                   </Tooltip>

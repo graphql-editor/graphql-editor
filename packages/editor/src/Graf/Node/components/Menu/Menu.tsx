@@ -8,7 +8,7 @@ const Wrapper = styled(motion.div)`
   border-radius: ${(p) => p.theme.border.primary.radius};
   border: 1px solid ${(p) => p.theme.neutrals.L3};
   font-family: ${({ theme }) => theme.fontFamilySans};
-  z-index: 2;
+  z-index: ${({ theme }) => theme.zIndex.raised};
 `;
 
 const Content = styled.div`
@@ -23,22 +23,21 @@ const Content = styled.div`
 
 const Title = styled.div`
   padding: 0.5rem;
-  font-size: 0.875rem;
+  font-size: ${({ theme }) => theme.fontSize.body};
   color: ${({ theme }) => theme.text.contrast};
   border-bottom: 1px solid ${(p) => p.theme.neutrals.L2};
 `;
 
-interface MenuProps
-  extends React.DetailedHTMLProps<
-    React.HTMLAttributes<HTMLDivElement>,
-    HTMLDivElement
-  > {
+interface MenuProps extends React.DetailedHTMLProps<
+  React.HTMLAttributes<HTMLDivElement>,
+  HTMLDivElement
+> {
   hideMenu: () => void;
   menuName?: string;
 }
 
 export const Menu = React.forwardRef<HTMLDivElement, MenuProps>(
-  ({ children, hideMenu, menuName, ...props }, ref) => {
+  ({ children, hideMenu: _hideMenu, menuName, ...props }, ref) => {
     return (
       <Wrapper
         {...(props as any)}

@@ -45,7 +45,7 @@ export const ExtendNodeMenu = React.forwardRef<
   );
   const filteredNodes = useMemo(
     () => sortNodes(menuSearchValue, creationNodes),
-    [allNodes, menuSearchValue]
+    [menuSearchValue, creationNodes]
   );
 
   const onClickFilteredNode = (f: ParserField) => {

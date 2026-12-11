@@ -2,15 +2,15 @@ import React from "react";
 import { transition } from "@/vars";
 import styled from "@emotion/styled";
 import { Title } from "@/Docs/DocsStyles";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
-const Interface = styled.p`
+const Interface = styled(InteractiveButton)`
   color: ${({ theme }) => theme.colors.interface};
   font-family: ${({ theme }) => theme.fontFamilySans};
-  font-size: 14px;
+  font-size: ${({ theme }) => theme.fontSize.body};
   padding: 4px 12px;
   margin: 0;
   margin-right: 4px;
-  cursor: pointer;
   border: 1px solid;
   border-radius: 4px;
   transition: ${transition};

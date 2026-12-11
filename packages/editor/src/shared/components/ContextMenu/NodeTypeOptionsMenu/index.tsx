@@ -33,7 +33,7 @@ export const NodeTypeOptionsMenu = React.forwardRef<
   const [opts, setOpts] = useState(configureOpts(node));
   useEffect(() => {
     setOpts(configureOpts(node));
-  }, [node.type.fieldType]);
+  }, [node, node.type.fieldType]);
   return (
     <OptionsMenu
       {...props}

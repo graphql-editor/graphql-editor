@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { OptionsMenu } from '@/Graf/Node/components';
-import { ParserField, Directive } from 'graphql-js-tree';
-import { useTreesState } from '@/state/containers/trees';
+import React, { useState, useEffect } from "react";
+import { OptionsMenu } from "@/Graf/Node/components";
+import { ParserField, Directive } from "graphql-js-tree";
+import { useTreesState } from "@/state/containers/trees";
 interface NodeDirectiveOptionsMenuProps {
   node: ParserField;
   hideMenu: () => void;
@@ -23,19 +23,19 @@ export const NodeDirectiveOptionsMenu = React.forwardRef<
   const [opts, setOpts] = useState(configureOpts(node));
   useEffect(() => {
     setOpts(configureOpts(node));
-  }, [node.type.directiveOptions]);
+  }, [node, node.type.directiveOptions]);
   return (
     <OptionsMenu
       {...props}
       ref={ref}
       hideMenu={hideMenu}
       options={opts}
-      menuName={'Add directive'}
+      menuName={"Add directive"}
       onCheck={(o) => {
         const turnOff = !!node.type.directiveOptions?.includes(o as Directive);
         if (turnOff) {
           node.type.directiveOptions = node.type.directiveOptions?.filter(
-            (opt) => opt !== o,
+            (opt) => opt !== o
           );
         } else {
           node.type.directiveOptions = [

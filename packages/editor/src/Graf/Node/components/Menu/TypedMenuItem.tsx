@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from "react";
 import styled from "@emotion/styled";
 import { EditorTheme } from "@/gshared/theme/MainTheme";
 import { transition } from "@/vars";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 interface TypedMenuItemProps {
   onClick: () => void;
@@ -14,12 +15,12 @@ interface TypedMenuItemProps {
 
 type NodeTypes = keyof EditorTheme["colors"];
 
-const Main = styled.div<{ isSelected?: boolean }>`
+const Main = styled(InteractiveButton)<{ isSelected?: boolean }>`
   display: flex;
   padding: 0.5rem;
   gap: 0.5rem;
-  font-size: 14px;
-  cursor: pointer;
+  font-size: ${({ theme }) => theme.fontSize.body};
+  width: 100%;
   border-radius: ${(p) => p.theme.border.primary.radius};
   scroll-snap-align: end;
   background-color: ${({ isSelected, theme }) =>
@@ -38,7 +39,7 @@ const MenuItemName = styled.span`
 `;
 
 const MenuItemType = styled.span<{ nodeType: NodeTypes }>`
-  font-size: 0.875rem;
+  font-size: ${({ theme }) => theme.fontSize.body};
   display: flex;
   align-items: flex-start;
   transition: ${transition};
@@ -56,7 +57,7 @@ export const TypedMenuItem: React.FC<TypedMenuItemProps> = ({
   name,
   selected,
 }) => {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (selected) {
       ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });

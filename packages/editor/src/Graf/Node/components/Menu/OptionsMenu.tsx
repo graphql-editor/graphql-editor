@@ -1,14 +1,13 @@
-import React from 'react';
-import { Menu } from './Menu';
-import { DetailMenuItem } from './DetailMenuItem';
-import styled from '@emotion/styled';
-import { Radio } from '@aexol-studio/styling-system';
+import React from "react";
+import { Menu } from "./Menu";
+import { DetailMenuItem } from "./DetailMenuItem";
+import styled from "@emotion/styled";
+import { Radio } from "@aexol-studio/styling-system";
 
-interface OptionsMenuProps
-  extends React.DetailedHTMLProps<
-    React.HTMLAttributes<HTMLDivElement>,
-    HTMLDivElement
-  > {
+interface OptionsMenuProps extends React.DetailedHTMLProps<
+  React.HTMLAttributes<HTMLDivElement>,
+  HTMLDivElement
+> {
   options: Record<string, boolean>;
   onCheck: (name: string) => void;
   hideMenu: () => void;
@@ -42,5 +41,5 @@ export const OptionsMenu = React.forwardRef<HTMLDivElement, OptionsMenuProps>(
         })}
       </Menu>
     );
-  },
+  }
 );

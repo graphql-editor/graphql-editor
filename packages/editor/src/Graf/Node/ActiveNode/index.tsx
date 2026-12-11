@@ -46,7 +46,7 @@ interface NodeProps {
 
 const OpenedNode = styled.div`
   position: absolute;
-  z-index: 4;
+  z-index: ${({ theme }) => theme.zIndex.floating};
   left: 0;
   top: 0;
   bottom: 0;
@@ -223,16 +223,21 @@ export const ActiveNode: React.FC<NodeProps> = ({
     ) {
       setEditMode(selectedNodeId?.value?.id);
     }
+    // reason: keyed on the selected node id only — this effect syncs
+    // editMode to the selection. Adding `editMode` would re-run it on every
+    // field-level edit and reset editMode back to the node id, breaking
+    // field editing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedNodeId?.value?.id]);
 
   const openedNodeNode = openedNode
     ? openedNode.type === "directives"
       ? node.directives[openedNode.index]
       : openedNode.type === "args"
-      ? node.args[openedNode.index]
-      : openedNode.type === "directiveOutput"
-      ? findNodeByField(node.directives[openedNode.index])
-      : findNodeByField(node.args[openedNode.index])
+        ? node.args[openedNode.index]
+        : openedNode.type === "directiveOutput"
+          ? findNodeByField(node.directives[openedNode.index])
+          : findNodeByField(node.args[openedNode.index])
     : undefined;
   return (
     <NodeContainer

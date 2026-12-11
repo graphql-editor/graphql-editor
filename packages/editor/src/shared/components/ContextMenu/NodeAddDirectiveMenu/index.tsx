@@ -30,11 +30,11 @@ export const NodeAddDirectiveMenu = React.forwardRef<
   const [selectedIndex, setSelectedIndex] = useState(0);
   const creationNodes = useMemo(
     () => ResolveDirectives(node, allNodes.nodes) || [],
-    [allNodes]
+    [allNodes, node]
   );
   const filteredNodes = useMemo(
     () => sortNodes(menuSearchValue, creationNodes),
-    [tree, menuSearchValue]
+    [menuSearchValue, creationNodes]
   );
   useEffect(() => {
     if (!menuSearchValue) {

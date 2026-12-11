@@ -9,8 +9,14 @@ const Main = styled.textarea`
   border: 0;
   padding: 0.5rem;
   resize: none;
-  outline: none;
-  font-size: 0.875rem;
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.L2};
+    outline-offset: 2px;
+  }
+  font-size: ${({ theme }) => theme.fontSize.body};
   cursor: pointer;
   font-family: ${({ theme }) => theme.fontFamilySans};
   &:focus {
@@ -37,7 +43,10 @@ export const Description: React.FC<{
       DescriptionRef.current.style.height =
         DescriptionRef.current.scrollHeight + "px";
     }
-  }, [DescriptionRef.current]);
+    // Deps emptied: ref.current is not a reactive dependency (mutating it
+    // never re-renders); the auto-resize is mount-only and the onChange /
+    // onBlur handlers keep the height in sync afterwards.
+  }, []);
   if (isLocked) {
     if (!value) {
       return <></>;

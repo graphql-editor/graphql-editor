@@ -5,13 +5,13 @@ import styled from "@emotion/styled";
 export const DescText = styled.div`
   color: ${({ theme }) => theme.text.default};
   padding: 0.5rem;
-  font-size: 0.875rem;
+  font-size: ${({ theme }) => theme.fontSize.body};
   p {
-    font-size: 0.875rem;
+    font-size: ${({ theme }) => theme.fontSize.body};
     margin: 0;
   }
   h1 {
-    font-size: 0.875rem;
+    font-size: ${({ theme }) => theme.fontSize.body};
     margin: 0;
     margin-bottom: 0.5rem;
   }
@@ -19,7 +19,7 @@ export const DescText = styled.div`
 
 export const FieldText = styled.p`
   color: ${({ theme }) => theme.text.active};
-  font-size: 1rem;
+  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
   margin: 0;
   line-height: 1.6;
   padding-left: 2px;
@@ -28,7 +28,7 @@ export const FieldText = styled.p`
 export const TypeText = styled.p<{ isScalar?: boolean }>`
   color: ${({ isScalar, theme: { colors } }) =>
     isScalar ? colors.scalar : colors.type};
-  font-size: 1rem;
+  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
   padding-left: 8px;
   margin: 0;
   transition: ${transition};

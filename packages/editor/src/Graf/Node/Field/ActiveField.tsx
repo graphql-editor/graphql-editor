@@ -35,6 +35,7 @@ import {
 } from "@aexol-studio/styling-system";
 import { NodeFieldContainer } from "@/Graf/Node/Field/NodeFieldContainer";
 import { dataIt } from "@/Models";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 export const ActiveField: React.FC<FieldProps> = ({
   node,
@@ -172,6 +173,7 @@ export const ActiveField: React.FC<FieldProps> = ({
                     <FieldPort
                       {...dataIt("fieldList")}
                       {...triggerProps}
+                      ariaLabel="Set list/required type"
                       icons={{
                         closed: <BracketsSquare width={18} height={18} />,
                         open: <BracketsSquare width={18} height={18} />,
@@ -224,6 +226,11 @@ export const ActiveField: React.FC<FieldProps> = ({
                 {...dataIt("fieldArgs")}
                 onClick={onInputClick}
                 open={inputOpen}
+                ariaLabel={
+                  inputOpen
+                    ? "Hide field arguments and directives"
+                    : "Show field arguments and directives"
+                }
                 icons={{
                   closed: <Plus width={18} height={18} />,
                   open: <Minus width={18} height={18} />,
@@ -241,6 +248,7 @@ export const ActiveField: React.FC<FieldProps> = ({
                   <FieldPort
                     {...dataIt("fieldOptions")}
                     {...triggerProps}
+                    ariaLabel="Field options"
                     icons={{
                       closed: <DotsVertical width={18} height={18} />,
                       open: <DotsVertical width={18} height={18} />,
@@ -265,6 +273,7 @@ export const ActiveField: React.FC<FieldProps> = ({
             <OutputArrow
               {...dataIt("fieldArgs")}
               className="node-field-port"
+              aria-label={outputOpen ? "Collapse type" : "Expand type"}
               onClick={onOutputClick}
               // info={{
               //   message: `Expand ${getTypeName(node.type.fieldType)} details`,
@@ -284,7 +293,7 @@ export const ActiveField: React.FC<FieldProps> = ({
 const Actions = styled.div<{ toRight?: boolean }>`
   display: flex;
   margin-left: ${({ toRight }) => (toRight ? "auto" : "unset")};
-  z-index: 2;
+  z-index: ${({ theme }) => theme.zIndex.raised};
 `;
 const AbsoluteActions = styled.div`
   display: flex;
@@ -292,9 +301,8 @@ const AbsoluteActions = styled.div`
   margin-right: -0.5rem;
   border-radius: ${(p) => p.theme.border.primary.radius};
 `;
-const OutputArrow = styled.div<{ opened?: boolean }>`
+const OutputArrow = styled(InteractiveButton)<{ opened?: boolean }>`
   pointer-events: all;
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -8,14 +8,19 @@ const Input = styled.input`
   color: ${({ theme }) => theme.text.default};
   min-width: 18ch;
   font-family: ${({ theme }) => theme.fontFamilySans};
-  font-size: 12px;
+  font-size: ${({ theme }) => theme.fontSize.caption};
   text-align: left;
   padding: 0.25rem 1rem;
-  outline: 0;
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.L2};
+    outline-offset: 2px;
+  }
   transition: ${transition};
   border-bottom: 1px solid ${({ theme }) => theme.accent.L2}00;
   :focus {
-    outline: 0;
     border-bottom: 1px solid ${({ theme }) => theme.accent.L2};
   }
 `;

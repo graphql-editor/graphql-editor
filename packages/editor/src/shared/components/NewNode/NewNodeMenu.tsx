@@ -14,6 +14,7 @@ import styled from "@emotion/styled";
 import { transition } from "@/vars";
 import { Plus, Stack, useToasts } from "@aexol-studio/styling-system";
 import { useRelationsState } from "@/state/containers";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 interface NodeChangeFieldTypeMenuProps {
   hideMenu: () => void;
@@ -147,7 +148,7 @@ export const NewNodeMenu = React.forwardRef<
             )}
             {creating !== nt.data && (
               <CreateNodeItem
-                type={nt.type}
+                $type={nt.type}
                 key={nt.type}
                 onClick={() => {
                   setCreating(nt.data);
@@ -164,21 +165,21 @@ export const NewNodeMenu = React.forwardRef<
   );
 });
 NewNodeMenu.displayName = "NewNodeMenu";
-const CreateNodeItem = styled.div<{ type: string }>`
+const CreateNodeItem = styled(InteractiveButton)<{ $type: string }>`
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0 1rem;
   height: 3rem;
-  font-size: 16px;
-  cursor: pointer;
+  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
+  width: 100%;
   svg {
     color: ${({ theme }) => theme.text.default};
   }
 
   background-color: ${({ theme }) => theme.neutrals.L6};
   border-left: 1px solid
-    ${({ type, theme }) => theme.colors[type as keyof typeof theme.colors]};
+    ${({ $type, theme }) => theme.colors[$type as keyof typeof theme.colors]};
   transition: ${transition};
   border-radius: ${(p) => p.theme.border.primary.radius};
   :hover {
@@ -187,7 +188,7 @@ const CreateNodeItem = styled.div<{ type: string }>`
 `;
 const CreateNodeName = styled.div`
   color: ${({ theme }) => theme.text.default};
-  font-size: 16px;
+  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
 `;
 
 const CreationInput = styled.input<{ type: string }>`
@@ -197,8 +198,14 @@ const CreationInput = styled.input<{ type: string }>`
   color: ${({ theme }) => theme.text.active};
   border-left: 1px solid
     ${({ type, theme }) => theme.colors[type as keyof typeof theme.colors]};
-  font-size: 16px;
-  outline: 0;
+  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.L2};
+    outline-offset: 2px;
+  }
   background-color: ${({ theme }) => theme.neutrals.L7};
   border-radius: ${(p) => p.theme.border.primary.radius};
   padding: 1rem;

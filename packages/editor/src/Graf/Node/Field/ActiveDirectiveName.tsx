@@ -1,12 +1,11 @@
 import React from "react";
 import { ParserField } from "graphql-js-tree";
 import styled from "@emotion/styled";
-import { GRAF_FIELD_NAME_SIZE } from "@/Graf/constants";
 
 const Main = styled.div`
   display: flex;
   flex-flow: row wrap;
-  font-size: ${GRAF_FIELD_NAME_SIZE}px;
+  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
   gap: 0.1rem;
   color: ${({ theme }) => theme.text.default};
 `;

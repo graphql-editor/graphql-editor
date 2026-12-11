@@ -25,8 +25,14 @@ const Main = styled.input`
   flex: 1;
   min-width: 0;
   padding: 0.5rem 1rem 0.5rem 0.5rem;
-  font-size: 14px;
-  outline: 0;
+  font-size: ${({ theme }) => theme.fontSize.body};
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.L2};
+    outline-offset: 2px;
+  }
   position: relative;
   border: 1px solid ${({ theme }) => theme.neutrals.L2};
   &::placeholder {

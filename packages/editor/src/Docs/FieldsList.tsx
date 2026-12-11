@@ -20,6 +20,7 @@ import { useTreesState } from "@/state/containers";
 import { Description } from "@/Docs/Description";
 import { PenLine, Stack } from "@aexol-studio/styling-system";
 import { transition } from "@/vars";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 const md = new Remarkable();
 
@@ -42,11 +43,10 @@ const TitleWrapper = styled.div<{ isType: boolean }>`
   cursor: ${({ isType }) => (isType ? "pointer" : "default")};
 `;
 
-const IconWrapper = styled.div`
+const IconWrapper = styled(InteractiveButton)`
   position: absolute;
   right: 1rem;
   top: 1rem;
-  cursor: pointer;
   transition: ${transition};
   color: ${(p) => p.theme.text.disabled};
   &:hover {
@@ -80,7 +80,7 @@ export const FieldsList: React.FC<FieldsListI> = ({ node, setNode }) => {
         setTree(tree);
       }
     },
-    [node, tree]
+    [node, tree, setTree]
   );
 
   return (
@@ -138,6 +138,7 @@ export const FieldsList: React.FC<FieldsListI> = ({ node, setNode }) => {
             )}
             {!isReadonly && (
               <IconWrapper
+                aria-label="Edit description"
                 onClick={() => {
                   if (isReadonly) return;
                   setEditedIdx(i);

@@ -1,1 +1,1 @@
-export * from './ActiveDescription';
+export * from "./ActiveDescription";

@@ -11,7 +11,7 @@ type ErrorItemProps = {
 
 const Main = styled(Stack)`
   color: ${({ theme }) => theme.text.default};
-  font-size: 0.75rem;
+  font-size: ${({ theme }) => theme.fontSize.caption};
 `;
 
 const Message = styled.div`

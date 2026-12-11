@@ -12,7 +12,7 @@ import { isExtensionNode } from "@/GraphQL/Resolve";
 
 const Wrapper = styled(Stack)`
   font-family: ${({ theme }) => theme.fontFamilySans};
-  font-size: 14px;
+  font-size: ${({ theme }) => theme.fontSize.body};
   padding: 5rem;
   max-width: 960px;
 `;
@@ -25,7 +25,7 @@ const Top = styled(Stack)`
 const Type = styled.div`
   color: ${({ theme }) => theme.colors.type};
   margin-left: 4px;
-  font-size: 1.25rem;
+  font-size: ${({ theme }) => theme.fontSize.display};
 `;
 
 const Line = styled.div`

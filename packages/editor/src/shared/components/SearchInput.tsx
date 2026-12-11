@@ -26,8 +26,14 @@ const Main = styled.input`
   min-width: 0;
   height: 36px;
   padding: 0 2.5rem 0 0.5rem;
-  font-size: 14px;
-  outline: 0;
+  font-size: ${({ theme }) => theme.fontSize.body};
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.L2};
+    outline-offset: 2px;
+  }
   position: relative;
   border-color: ${(p) => p.theme.neutrals.L2};
   border-width: 1px;
@@ -47,7 +53,7 @@ const IconContainerStyle = styled.span`
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1;
+  z-index: ${({ theme }) => theme.zIndex.base};
   right: 0.5rem;
 `;
 

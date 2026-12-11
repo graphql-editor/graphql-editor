@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import styled from "@emotion/styled";
+import { InteractiveButton } from "@/shared/components/Interactive";
 import {
   ChevronDownDouble,
   ChevronUpDouble,
@@ -13,7 +14,7 @@ export const ErrorWrapper = styled(Stack)`
   position: absolute;
   top: 0;
   right: 0;
-  z-index: 2;
+  z-index: ${({ theme }) => theme.zIndex.raised};
   width: 24rem;
   pointer-events: none;
   padding: 1rem;
@@ -33,8 +34,7 @@ const List = styled(Stack)`
   padding: 0.5rem;
 `;
 const SmallLabel = styled(Typography)``;
-const IconBox = styled(Stack)`
-  cursor: pointer;
+const IconBox = styled(InteractiveButton)`
   color: ${(p) => p.theme.text.default};
 `;
 
@@ -58,7 +58,10 @@ export const ErrorsList: React.FC<{
           >
             problems
           </SmallLabel>
-          <IconBox align="center" onClick={() => setShrink(!shrink)}>
+          <IconBox
+            onClick={() => setShrink(!shrink)}
+            aria-label={shrink ? "Expand problems" : "Collapse problems"}
+          >
             {!shrink && <ChevronDownDouble />}
             {shrink && <ChevronUpDouble />}
           </IconBox>

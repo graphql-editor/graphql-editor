@@ -34,15 +34,11 @@ import {
   Tooltip,
 } from "@aexol-studio/styling-system";
 import { dataIt } from "@/Models";
+import { InteractiveButton } from "@/shared/components/Interactive";
 
 type PossibleMenus =
-  | "field"
-  | "interface"
-  | "directive"
-  | "options"
-  | "operations";
-const NodeIconArea = styled.div<{ opened?: boolean }>`
-  cursor: pointer;
+  "field" | "interface" | "directive" | "options" | "operations";
+const NodeIconArea = styled(InteractiveButton)<{ opened?: boolean }>`
   display: flex;
   align-items: center;
   transition: ${transition};
@@ -93,7 +89,7 @@ export const TopNodeMenu: React.FC<{
     if (node.id === selectedNodeId?.value?.id && selectedNodeId.justCreated) {
       setMenuOpen("field");
     }
-  }, [selectedNodeId?.value?.id]);
+  }, [selectedNodeId?.value?.id, selectedNodeId?.justCreated, node.id]);
 
   const hideMenu = () => {
     setMenuOpen(undefined);
@@ -113,6 +109,7 @@ export const TopNodeMenu: React.FC<{
                     <NodeIconArea
                       {...dataIt("addField")}
                       {...triggerProps}
+                      aria-label="Add field"
                       onClick={() => {
                         setMenuOpen("field");
                       }}
@@ -142,6 +139,7 @@ export const TopNodeMenu: React.FC<{
                   <NodeIconArea
                     {...dataIt("addDirective")}
                     {...triggerProps}
+                    aria-label="Add directive"
                     onClick={() => {
                       setMenuOpen("directive");
                     }}
@@ -186,6 +184,7 @@ export const TopNodeMenu: React.FC<{
               <NodeIconArea
                 {...dataIt("nodeOptions")}
                 {...triggerProps}
+                aria-label="Node actions"
                 onClick={() => {
                   setMenuOpen("options");
                 }}

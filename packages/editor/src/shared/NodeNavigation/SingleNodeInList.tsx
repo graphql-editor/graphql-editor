@@ -21,6 +21,7 @@ import {
   Xmark,
 } from "@aexol-studio/styling-system";
 import styled from "@emotion/styled";
+import { InteractiveButton } from "@/shared/components/Interactive";
 import { OperationType, ParserField } from "graphql-js-tree";
 import React, { createRef, useState } from "react";
 
@@ -50,7 +51,7 @@ export const SingleNodeInList: React.FC<{
   const { setSelectedNodeId, isLibrary, removeNode, tree } = useTreesState();
   const { toggleNodeVisibility } = useRelationNodesState();
   const { setEditMode } = useRelationsState();
-  const ref = createRef<HTMLAnchorElement>();
+  const ref = createRef<HTMLButtonElement>();
 
   return (
     <NavSingleBox
@@ -168,7 +169,7 @@ export const SingleSchemaNodeInList: React.FC<{
   } = useTreesState();
   const { toggleNodeVisibility } = useRelationNodesState();
   const [menuOpen, setMenuOpen] = useState(false);
-  const ref = createRef<HTMLAnchorElement>();
+  const ref = createRef<HTMLButtonElement>();
 
   return (
     <NavSingleBox
@@ -299,10 +300,9 @@ const SelectedActions = styled.div`
   pointer-events: none;
 `;
 
-const NavSingleBox = styled.a<{
+const NavSingleBox = styled(InteractiveButton)<{
   color: keyof EditorTheme["colors"];
 }>`
-  cursor: pointer;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -375,11 +375,10 @@ const NodeNavContextStack = styled(Stack)`
   padding: 0.25rem;
 `;
 
-const ContextMenuItem = styled.div`
+const ContextMenuItem = styled(InteractiveButton)`
   padding: 0.25rem;
-  font-size: 0.75rem;
+  font-size: ${({ theme }) => theme.fontSize.caption};
   transition: background-color 0.25s ease-in-out;
-  cursor: pointer;
   color: ${({ theme }) => theme.text.active};
   width: 100%;
   background-color: ${(p) => p.theme.neutrals.L4};

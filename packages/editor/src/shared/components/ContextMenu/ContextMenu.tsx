@@ -5,8 +5,12 @@ import { useLayer, TriggerProps, LayerProps } from "react-laag";
 export const ContextMenu: React.FC<{
   isOpen: boolean;
   close: () => void;
-  Trigger: ({ triggerProps }: { triggerProps: TriggerProps }) => JSX.Element;
-  children: ({ layerProps }: { layerProps: LayerProps }) => JSX.Element;
+  Trigger: ({
+    triggerProps,
+  }: {
+    triggerProps: TriggerProps;
+  }) => React.JSX.Element;
+  children: ({ layerProps }: { layerProps: LayerProps }) => React.JSX.Element;
 }> = ({ children, Trigger, isOpen, close }) => {
   // helper function to close the menu
   const { renderLayer, triggerProps, layerProps } = useLayer({
