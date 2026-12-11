@@ -27,6 +27,7 @@ export const Draw = ({
   relationType,
   isPrintPreviewActive,
   optimized,
+  strokeDasharray,
 }: {
   from?: { x: number; y: number; id: string };
   to?: { x: number; y: number; id: string };
@@ -34,6 +35,9 @@ export const Draw = ({
   relationType: FieldType;
   isPrintPreviewActive: boolean;
   optimized?: boolean;
+  // Subtle dash pattern per relation kind, so kind is readable without
+  // relying on hue alone (stroke width and colors are unchanged).
+  strokeDasharray?: string;
 }) => {
   const stroke = color;
   const fac = useMemo(() => {
@@ -116,6 +120,7 @@ export const Draw = ({
         <path
           stroke={stroke}
           strokeWidth={fac}
+          strokeDasharray={strokeDasharray}
           d={`M ${t.x} ${t.y}
            Q ${bezier1.x} ${bezier1.y} ${center.x} ${center.y}
            Q ${bezier2.x} ${bezier2.y} ${f.x} ${f.y}`}

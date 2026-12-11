@@ -13,8 +13,8 @@ export const useDomManagerTs = (parent: "focus" | "all") => {
     parentClass
   );
   const DOMNavigationNode = manageDomNode(DOMClassNames.navigationTitle);
-  const visibleNodesCache = useRef<string[]>();
-  const lodCache = useRef<"far">();
+  const visibleNodesCache = useRef<string[] | undefined>(undefined);
+  const lodCache = useRef<"far" | undefined>(undefined);
 
   const selectNode = (nodeId: string) => {
     deselectNodes();
@@ -49,18 +49,22 @@ export const useDomManagerTs = (parent: "focus" | "all") => {
     });
   };
   const markInViewport = (nodesInViewport: string[]) => {
-    const mappedNodes = nodesInViewport.map((r) => `node-${r}`);
+    // Build Set lookups ONCE per run instead of array.includes() per element
+    // per frame (O(elements x visible) -> O(elements)). Iteration order of
+    // the DOM class toggles is preserved: the same elements are visited in
+    // the same order, only the membership test is faster.
+    const visibleIdSet = new Set(nodesInViewport);
+    const mappedNodeIdSet = new Set(nodesInViewport.map((r) => `node-${r}`));
     DOMGraphConnection.toggleClassByFn("inViewport", (e) => {
       const svgElem = e as SVGGElement;
       return !!(
         (svgElem.dataset["from"] &&
-          nodesInViewport.includes(svgElem.dataset["from"])) ||
-        (svgElem.dataset["to"] &&
-          nodesInViewport.includes(svgElem.dataset["to"]))
+          visibleIdSet.has(svgElem.dataset["from"])) ||
+        (svgElem.dataset["to"] && visibleIdSet.has(svgElem.dataset["to"]))
       );
     });
     DOMGraphNode.toggleClassByFn("inViewport", (e) => {
-      return mappedNodes.includes(e.id);
+      return mappedNodeIdSet.has(e.id);
     });
   };
   const cullNodes = (
@@ -101,7 +105,15 @@ export const useDomManagerTs = (parent: "focus" | "all") => {
       })
       .map((n) => n.id);
     const refValue = visibleNodesCache.current;
-    if (refValue && JSON.stringify(refValue) === JSON.stringify(activeNodes)) {
+    // Structural comparison instead of JSON.stringify on every pan/zoom
+    // frame: length check first, then element-wise. For string arrays this
+    // is exactly equivalent to stringify equality (same ids, same order),
+    // so the early-exit condition is unchanged.
+    if (
+      refValue &&
+      refValue.length === activeNodes.length &&
+      activeNodes.every((id, i) => refValue[i] === id)
+    ) {
       return;
     }
     visibleNodesCache.current = activeNodes;
@@ -118,14 +130,6 @@ export const useDomManagerTs = (parent: "focus" | "all") => {
       lodCache.current = undefined;
     }
   };
-  const changeZoomInTopBar = (scale: number) => {
-    const topBarZoomSpan = document.querySelector(
-      `.${parentClass} .${DOMClassNames.topBarZoom}`
-    );
-    if (topBarZoomSpan) {
-      topBarZoomSpan.innerHTML = `${(scale * 100).toFixed() + "%"}`;
-    }
-  };
   return {
     lodCache,
     selectNode,
@@ -133,7 +137,6 @@ export const useDomManagerTs = (parent: "focus" | "all") => {
     markRelated,
     cullNodes,
     LoDNodes,
-    changeZoomInTopBar,
     changeParentClass: (parent: "focus" | "all") => (parentClass = parent),
   };
 };

@@ -60,6 +60,13 @@ export const Lines: React.FC<LinesProps> = ({
                       ) as keyof typeof theme.colors
                     ]
               }
+              strokeDasharray={
+                r.connectionType === "interface"
+                  ? "6 4"
+                  : r.connectionType === "extend"
+                    ? "2 4"
+                    : undefined
+              }
               key={`${index}}-${index}-${r.source?.parserField.name}-${r.target?.parserField.name}`}
               from={r.source}
               to={r.target}

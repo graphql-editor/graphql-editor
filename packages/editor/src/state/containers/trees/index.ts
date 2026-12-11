@@ -1,5 +1,5 @@
 import { createContainer } from "unstated-next";
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useRef } from "react";
 import {
   ParserTree,
   ParserField,
@@ -24,7 +24,7 @@ import { useErrorsState } from "@/state/containers";
 import { ActiveSource } from "@/editor/menu/Menu";
 import { DOMEvents } from "@/shared/hooks/DOMClassNames";
 
-type SelectedNodeId = {
+export type SelectedNodeId = {
   value?: {
     name: string;
     id: string;
@@ -32,6 +32,123 @@ type SelectedNodeId = {
   source: ActiveSource;
   justCreated?: boolean;
 };
+
+/**
+ * DELIBERATE delay — do not remove.
+ *
+ * `DOMEvents.selectNode.trigger(nodeId)` fires immediately so edge/zoom
+ * listeners (e.g. LinesDiagram) can react at once, while the React state
+ * update that mounts/demounts the active node is deferred until the
+ * focus-mode transition settles. Removing it caused the selected node to be
+ * demounted mid-animation during focus transitions.
+ *
+ * Evidence: commit 8c1625d6 "timeout is back" (2024-02-06) re-introduced
+ * this setTimeout on the same day as "Focus mode extend (#591)" and the
+ * accompanying LinesDiagram focusMode effect rework.
+ */
+const SELECTION_STATE_DELAY_MS = 250;
+
+/**
+ * Selection/focus container — split out of the trees container (perf batch C4).
+ *
+ * WHY: unstated-next re-runs the whole provider hook on ANY state change and
+ * republishes a fresh context object, so every consumer of a container
+ * re-renders when ANY of its state changes. Canvas nodes consumed the trees
+ * container, so a mere selection change re-rendered EVERY node on the canvas.
+ * Selection state now lives here; the trees container consumes it and
+ * re-exports the same keys, so the `useTreesState` API surface is unchanged.
+ *
+ * The setters below are reference-stable (useCallback with ref-based reads of
+ * the current selection instead of closure captures) so they can be passed as
+ * props to React.memo'ed canvas components without forcing re-renders. The
+ * comparison semantics match the original closure-based implementation:
+ * the ref mirrors the value at commit time, exactly like the state it wraps.
+ */
+const useSelectionContainer = createContainer(() => {
+  const [selectedNodeId, _setSelectedNodeId] = useState<SelectedNodeId>();
+  const [focusMode, setFocusMode] = useState<string>();
+  const selectedNodeIdRef = useRef<SelectedNodeId | undefined>(undefined);
+
+  const commitSelectedNodeId = useCallback((v: SelectedNodeId) => {
+    selectedNodeIdRef.current = v;
+    _setSelectedNodeId(v);
+  }, []);
+
+  const setSelectedNodeId = useCallback(
+    (_selectedNodeId: SelectedNodeId) => {
+      const nodeId = _selectedNodeId?.value?.id;
+      const current = selectedNodeIdRef.current;
+      if (
+        nodeId !== current?.value?.id ||
+        _selectedNodeId?.justCreated !== current?.justCreated
+      ) {
+        DOMEvents.selectNode.trigger(nodeId);
+        setTimeout(() => {
+          commitSelectedNodeId(_selectedNodeId);
+        }, SELECTION_STATE_DELAY_MS);
+      }
+    },
+    [commitSelectedNodeId]
+  );
+
+  const setSelectedNodeIdThatWillBeAdded = useCallback(
+    (_selectedNodeId: SelectedNodeId) => {
+      const nodeId = _selectedNodeId?.value?.id;
+      const current = selectedNodeIdRef.current;
+      if (
+        nodeId !== current?.value?.id ||
+        _selectedNodeId?.justCreated !== current?.justCreated
+      ) {
+        commitSelectedNodeId(_selectedNodeId);
+      }
+    },
+    [commitSelectedNodeId]
+  );
+
+  const focusNode = useCallback(
+    (n: ParserField) => {
+      setSelectedNodeId({
+        source: "deFocus",
+        value: {
+          id: n.id,
+          name: n.name,
+        },
+      });
+      setFocusMode(n.id);
+    },
+    [setSelectedNodeId]
+  );
+  const exitFocus = useCallback(() => {
+    setSelectedNodeId({
+      source: "deFocus",
+      value: selectedNodeIdRef.current?.value,
+    });
+    setFocusMode(undefined);
+  }, [setSelectedNodeId]);
+
+  return {
+    selectedNodeId,
+    setSelectedNodeId,
+    setSelectedNodeIdThatWillBeAdded,
+    focusMode,
+    focusNode,
+    exitFocus,
+  };
+});
+
+export const useSelectionState = useSelectionContainer.useContainer;
+export const SelectionStateProvider = useSelectionContainer.Provider;
+
+/**
+ * PRODUCT-VISIBLE: undo history depth is capped. Older snapshots are
+ * trimmed from the `past` stack, so a schema edited more than this many
+ * times can only be undone back to the most recent MAX_HISTORY_ENTRIES
+ * states. The `future` (redo) stack is never trimmed here, so trimming
+ * `past` cannot corrupt redo — redo replays exactly the snapshots that
+ * were popped from `past`, regardless of the cap. Tune the number as
+ * product policy requires.
+ */
+const MAX_HISTORY_ENTRIES = 100;
 
 type TreeWithSource = ParserTree & { schema: boolean; initial: boolean };
 let snapLock = true;
@@ -44,11 +161,19 @@ const useTreesStateContainer = createContainer(() => {
   });
   const [libraryTree, setLibraryTree] = useState<ParserTree>({ nodes: [] });
   const [snapshots, setSnapshots] = useState<string[]>([]);
-  const [focusMode, setFocusMode] = useState<string>();
   const [undos, setUndos] = useState<string[]>([]);
-  const [selectedNodeId, _setSelectedNodeId] = useState<SelectedNodeId>();
   const [readonly, setReadonly] = useState(false);
   const { setCodeErrors } = useErrorsState();
+  // Selection/focus state lives in its own container (C4). Consumed here and
+  // re-exported unchanged so the `useTreesState` API surface is preserved.
+  const {
+    selectedNodeId,
+    setSelectedNodeId,
+    setSelectedNodeIdThatWillBeAdded,
+    focusMode,
+    focusNode,
+    exitFocus,
+  } = useSelectionState();
 
   const allNodes = useMemo(() => {
     return { nodes: tree.nodes };
@@ -114,45 +239,55 @@ const useTreesStateContainer = createContainer(() => {
     }
   };
 
-  const setTree = (
-    v: React.SetStateAction<Omit<TreeWithSource, "schema" | "initial">>,
-    blockSchemaUpdate?: boolean
-  ) => {
-    if (typeof v === "function") {
-      _setTree((prevState) => {
-        const result = v(prevState);
-        return {
-          ...result,
-          schema: !!blockSchemaUpdate,
-          initial: false,
-        };
+  // Reference-stable: closes only over the raw _setTree setter, so wrapping
+  // it in useCallback keeps the behaviour byte-identical while letting
+  // consumers list it as a hook dependency without re-subscribing.
+  const setTree = useCallback(
+    (
+      v: React.SetStateAction<Omit<TreeWithSource, "schema" | "initial">>,
+      blockSchemaUpdate?: boolean
+    ) => {
+      if (typeof v === "function") {
+        _setTree((prevState) => {
+          const result = v(prevState);
+          return {
+            ...result,
+            schema: !!blockSchemaUpdate,
+            initial: false,
+          };
+        });
+        return;
+      }
+      _setTree({
+        ...v,
+        schema: !!blockSchemaUpdate,
+        initial: false,
       });
-      return;
-    }
-    _setTree({
-      ...v,
-      schema: !!blockSchemaUpdate,
-      initial: false,
-    });
-  };
+    },
+    []
+  );
 
-  const past = () => {
+  // Reference-stable per history-stack change: past/future/undo/redo close
+  // only over the history stacks and stable setters, so useCallback keeps
+  // undo/redo behaviour identical while keyboard-handler effects can depend
+  // on them without stale closures.
+  const past = useCallback(() => {
     const p = snapshots.pop();
     if (p) {
       setUndos((u) => [...u, p]);
       setSnapshots([...snapshots]);
       return JSON.parse(p) as SnapshotType;
     }
-  };
+  }, [snapshots, setSnapshots, setUndos]);
 
-  const future = () => {
+  const future = useCallback(() => {
     const p = undos.pop();
     if (p) {
       setUndos([...undos]);
       setSnapshots((s) => [...s, p]);
       return JSON.parse(p) as SnapshotType;
     }
-  };
+  }, [undos, setSnapshots, setUndos]);
 
   const makeSnapshot = () => {
     if (snapLock) {
@@ -165,154 +300,143 @@ const useTreesStateContainer = createContainer(() => {
       return;
     }
     if (snapshots[snapshots.length - 1] !== copyTree) {
-      setSnapshots([...snapshots, copyTree]);
+      const nextSnapshots = [...snapshots, copyTree];
+      // Trim the OLDEST entries so the past stack stays bounded while the
+      // most recent MAX_HISTORY_ENTRIES edits remain fully undoable.
+      setSnapshots(
+        nextSnapshots.length > MAX_HISTORY_ENTRIES
+          ? nextSnapshots.slice(nextSnapshots.length - MAX_HISTORY_ENTRIES)
+          : nextSnapshots
+      );
     }
   };
-  const undo = () => {
+  const undo = useCallback(() => {
     const p = past();
     if (p) {
       snapLock = true;
       setTree(p.tree);
       setSelectedNodeId(p.selectedNodeId);
     }
-  };
-  const redo = () => {
+  }, [past, setTree, setSelectedNodeId]);
+  const redo = useCallback(() => {
     const f = future();
     if (f) {
       snapLock = true;
       setTree(f.tree);
       setSelectedNodeId(f.selectedNodeId);
     }
-  };
+  }, [future, setTree, setSelectedNodeId]);
 
-  const relatedToSelectedTypes = (activeNode?: ParserField) => {
-    const parents = allNodes.nodes.filter((node) =>
-      activeNode?.args
-        .flatMap((ana) => ana.args)
-        .map((ana) => getTypeName(ana.type.fieldType))
-        .includes(node.name)
-    );
-    const inputs = allNodes.nodes.filter((an) =>
-      an.args.find(
-        (ana) =>
-          getTypeName(ana.type.fieldType) === activeNode?.name ||
-          ana.args.find(
-            (nestedArg) =>
-              getTypeName(nestedArg.type.fieldType) === activeNode?.name
-          )
-      )
-    );
-    const interfacesRelatedToActiveNode = allNodes.nodes.filter((node) =>
-      activeNode?.interfaces.includes(node.name)
-    );
-    const nodesRelatedToActiveInterface =
-      activeNode &&
-      activeNode.data.type === TypeDefinition.InterfaceTypeDefinition
-        ? allNodes.nodes.filter((node) =>
-            node.interfaces.includes(activeNode.name)
-          )
-        : [];
-    const nodeExtensions = allNodes.nodes.filter(
-      (node) =>
-        isExtensionNode(node.data.type) &&
-        node.name === activeNode?.name &&
-        node.id !== activeNode.id
-    );
-    const basicNodeToNodeExtension =
-      (activeNode &&
-        isExtensionNode(activeNode?.data.type) &&
-        allNodes.nodes.filter(
-          (node) =>
-            node.name === activeNode.name &&
-            !isExtensionNode(node.data.type) &&
-            node.id !== activeNode.id
-        )) ||
-      [];
-    const argsTypeRelated = allNodes.nodes.filter((node) =>
-      activeNode?.args
-        .map((arg) => getTypeName(arg.type.fieldType))
-        .includes(node.name)
-    );
+  // Reference-stable per tree change: the body only reads allNodes.
+  const relatedToSelectedTypes = useCallback(
+    (activeNode?: ParserField) => {
+      const parents = allNodes.nodes.filter((node) =>
+        activeNode?.args
+          .flatMap((ana) => ana.args)
+          .map((ana) => getTypeName(ana.type.fieldType))
+          .includes(node.name)
+      );
+      const inputs = allNodes.nodes.filter((an) =>
+        an.args.find(
+          (ana) =>
+            getTypeName(ana.type.fieldType) === activeNode?.name ||
+            ana.args.find(
+              (nestedArg) =>
+                getTypeName(nestedArg.type.fieldType) === activeNode?.name
+            )
+        )
+      );
+      const interfacesRelatedToActiveNode = allNodes.nodes.filter((node) =>
+        activeNode?.interfaces.includes(node.name)
+      );
+      const nodesRelatedToActiveInterface =
+        activeNode &&
+        activeNode.data.type === TypeDefinition.InterfaceTypeDefinition
+          ? allNodes.nodes.filter((node) =>
+              node.interfaces.includes(activeNode.name)
+            )
+          : [];
+      const nodeExtensions = allNodes.nodes.filter(
+        (node) =>
+          isExtensionNode(node.data.type) &&
+          node.name === activeNode?.name &&
+          node.id !== activeNode.id
+      );
+      const basicNodeToNodeExtension =
+        (activeNode &&
+          isExtensionNode(activeNode?.data.type) &&
+          allNodes.nodes.filter(
+            (node) =>
+              node.name === activeNode.name &&
+              !isExtensionNode(node.data.type) &&
+              node.id !== activeNode.id
+          )) ||
+        [];
+      const argsTypeRelated = allNodes.nodes.filter((node) =>
+        activeNode?.args
+          .map((arg) => getTypeName(arg.type.fieldType))
+          .includes(node.name)
+      );
 
-    const notBaseTypes = argsTypeRelated
-      .concat(parents)
-      .concat(inputs)
-      .concat(interfacesRelatedToActiveNode)
-      .concat(nodesRelatedToActiveInterface)
-      .concat(nodeExtensions)
-      .concat(basicNodeToNodeExtension)
-      .filter((n) => !isBaseScalar(n.name));
-    const filtered = notBaseTypes?.filter(
-      (t, index) => index === notBaseTypes.indexOf(t)
-    );
-    return filtered;
-  };
+      const notBaseTypes = argsTypeRelated
+        .concat(parents)
+        .concat(inputs)
+        .concat(interfacesRelatedToActiveNode)
+        .concat(nodesRelatedToActiveInterface)
+        .concat(nodeExtensions)
+        .concat(basicNodeToNodeExtension)
+        .filter((n) => !isBaseScalar(n.name));
+      const filtered = notBaseTypes?.filter(
+        (t, index) => index === notBaseTypes.indexOf(t)
+      );
+      return filtered;
+    },
+    [allNodes]
+  );
 
   const relatedToSelected = useMemo(
     () => relatedToSelectedTypes(activeNode),
-    [activeNode]
+    [activeNode, relatedToSelectedTypes]
   );
 
   const relatedNodeIdsToSelected = useMemo(() => {
     return relatedToSelected?.map((n) => n.id);
-  }, [relatedToSelected, allNodes]);
-  const setSelectedNodeId = useCallback(
-    (_selectedNodeId: SelectedNodeId) => {
-      const nodeId = _selectedNodeId?.value?.id;
-      if (
-        nodeId !== selectedNodeId?.value?.id ||
-        _selectedNodeId?.justCreated !== selectedNodeId?.justCreated
-      ) {
-        DOMEvents.selectNode.trigger(nodeId);
-        setTimeout(() => {
-          return _setSelectedNodeId(_selectedNodeId);
-        }, 250);
+  }, [relatedToSelected]);
+  // Reference-stable: closes only over the stable setTree/setCodeErrors and
+  // the worker import; the schema arrives as an argument.
+  const generateTreeFromSchema = useCallback(
+    async (schema: PassedSchema) => {
+      if (!schema.code && !schema.libraries) {
+        setTree({ nodes: [] }, true);
+        return;
       }
-    },
-    [_setSelectedNodeId, allNodes, selectedNodeId?.value?.id, focusMode]
-  );
-  const setSelectedNodeIdThatWillBeAdded = useCallback(
-    (_selectedNodeId: SelectedNodeId) => {
-      const nodeId = _selectedNodeId?.value?.id;
-      if (
-        nodeId !== selectedNodeId?.value?.id ||
-        _selectedNodeId?.justCreated !== selectedNodeId?.justCreated
-      ) {
-        return _setSelectedNodeId(_selectedNodeId);
-      }
-    },
-    [_setSelectedNodeId, allNodes, selectedNodeId?.value?.id, focusMode]
-  );
-  const generateTreeFromSchema = async (schema: PassedSchema) => {
-    if (!schema.code && !schema.libraries) {
-      setTree({ nodes: [] }, true);
-      return;
-    }
-    try {
-      await GraphQLEditorWorker.generateTree({
-        schema: schema.code,
-        libraries: schema.libraries,
-      }).then((parsedResult) => {
-        setTree(
-          {
-            nodes: parsedResult.nodes,
-          },
-          true
+      try {
+        await GraphQLEditorWorker.generateTree({
+          schema: schema.code,
+          libraries: schema.libraries,
+        }).then((parsedResult) => {
+          setTree(
+            {
+              nodes: parsedResult.nodes,
+            },
+            true
+          );
+        });
+        await GraphQLEditorWorker.validate(schema.code, schema.libraries).then(
+          (errors) => {
+            setCodeErrors(errors);
+          }
         );
-      });
-      await GraphQLEditorWorker.validate(schema.code, schema.libraries).then(
-        (errors) => {
-          setCodeErrors(errors);
-        }
-      );
-    } catch (error) {
-      await GraphQLEditorWorker.validate(schema.code, schema.libraries).then(
-        (errors) => {
-          setCodeErrors(errors);
-        }
-      );
-    }
-  };
+      } catch {
+        await GraphQLEditorWorker.validate(schema.code, schema.libraries).then(
+          (errors) => {
+            setCodeErrors(errors);
+          }
+        );
+      }
+    },
+    [setTree, setCodeErrors]
+  );
 
   const updateFieldOnNode = (
     node: ParserField,
@@ -398,13 +522,11 @@ const useTreesStateContainer = createContainer(() => {
   };
   const idempotentOperationAssign = (node: ParserField) => {
     const nodeName = node.name.toLowerCase();
-    if (
-      !(
-        nodeName === "query" ||
-        nodeName === "mutation" ||
-        nodeName === "subscription"
-      )
-    ) {
+    if (!(
+      nodeName === "query" ||
+      nodeName === "mutation" ||
+      nodeName === "subscription"
+    )) {
       return;
     }
     let schemaNode = allNodes.nodes.find(
@@ -499,35 +621,19 @@ const useTreesStateContainer = createContainer(() => {
       allNodes.nodes.find((n) => n.name === getTypeName(query.type.fieldType));
     return queryNode;
   }, [allNodes]);
-  const getParentOfField = (f: ParserField) => {
-    const tName = getTypeName(f.type.fieldType);
-    if (isBaseScalar(tName)) return;
-    const node = allNodes.nodes.find(
-      (n) => n.name === tName && !isExtensionNode(n.data.type)
-    );
-    return node;
-  };
-
-  const focusNode = useCallback(
-    (n: ParserField) => {
-      setSelectedNodeId({
-        source: "deFocus",
-        value: {
-          id: n.id,
-          name: n.name,
-        },
-      });
-      setFocusMode(n.id);
+  // Reference-stable (only changes when the tree changes) so it can be passed
+  // as a prop to React.memo'ed canvas components without forcing re-renders.
+  const getParentOfField = useCallback(
+    (f: ParserField) => {
+      const tName = getTypeName(f.type.fieldType);
+      if (isBaseScalar(tName)) return;
+      const node = allNodes.nodes.find(
+        (n) => n.name === tName && !isExtensionNode(n.data.type)
+      );
+      return node;
     },
-    [setSelectedNodeId, setFocusMode]
+    [allNodes]
   );
-  const exitFocus = useCallback(() => {
-    setSelectedNodeId({
-      source: "deFocus",
-      value: selectedNodeId?.value,
-    });
-    setFocusMode(undefined);
-  }, [selectedNodeId, setSelectedNodeId]);
   const focusedNode = useMemo(() => {
     if (!focusMode) return;
     return allNodes.nodes.find((n) => n.id === focusMode);
