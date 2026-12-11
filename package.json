@@ -1,7 +1,7 @@
 {
   "name": "graphql-editor-monorepo",
   "version": "7.4.0",
-  "private": false,
+  "private": true,
   "license": "MIT",
   "description": "Visual node editor for GraphQL",
   "homepage": "https://graphqleditor.com",
