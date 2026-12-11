@@ -15,16 +15,7 @@
     "paths": {
       "@/*": ["src/*"]
     },
-    "moduleResolution": "node",
-    "plugins": [
-      {
-        "transform": "typescript-transform-paths"
-      },
-      {
-        "transform": "typescript-transform-paths",
-        "afterDeclarations": true
-      }
-    ]
+    "moduleResolution": "node"
   },
   "include": ["./src/**/*"],
   "exclude": ["node_modules"]

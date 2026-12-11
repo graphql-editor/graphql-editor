@@ -2,18 +2,24 @@ on:
   push:
     branches-ignore:    
       - master
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   develop:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       # Setup .npmrc file to publish to npm
-      - uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
-          node-version: '16.x'
+          node-version: 22
+          cache: npm
           registry-url: 'https://registry.npmjs.org'
       - name: Install packages
-        run: npm install
+        run: npm ci
       - name: Build
         run: npm run build --ws --if-present
       - name: Build landing

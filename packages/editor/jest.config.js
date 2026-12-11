@@ -1,15 +1,12 @@
 module.exports = {
-  preset: 'ts-jest',
   testEnvironment: 'jsdom',
   moduleFileExtensions: ['ts', 'tsx', 'js'],
-  testMatch: ['./**/*.test.(ts|tsx)'],
+  testMatch: ['**/*.test.ts', '**/*.test.tsx'],
   moduleNameMapper: {
-    '@/(.*)': ['<rootDir>/src/$1'],
+    '^@/(.*)$': ['<rootDir>/src/$1'],
   },
-  globals: {
-    'ts-jest': {
-      tsConfig: './tsconfig.json',
-    },
+  transform: {
+    '^.+\\.tsx?$': ['ts-jest', { tsconfig: './tsconfig.json' }],
   },
   moduleDirectories: ['node_modules'],
 };

@@ -1,7 +1,7 @@
 {
   "name": "sandbox",
-  "version": "7.3.1",
-  "private": false,
+  "version": "7.4.0",
+  "private": true,
   "license": "MIT",
   "description": "Visual node editor for GraphQL",
   "homepage": "https://graphqleditor.com",
@@ -12,10 +12,7 @@
     "build-web": "webpack build --config ./webpack.build.js --progress",
     "start-ci": "webpack serve --config ./webpack.config.ci.js --port 1568 --hot --open",
     "e2e:test": "cypress open",
-    "lint": "eslint \"./src/**/*.{ts,js}\" --quiet --fix && prettier --write \"./src/**/*.{ts,js}\" "
-  },
-  "resolutions": {
-    "@types/react": "^16.9.11"
+    "lint": "eslint \"index.tsx\" \"apps\" \"schema\" --fix && prettier --write \"index.tsx\" \"apps/**/*.{ts,tsx}\" \"schema/**/*.ts\""
   },
   "repository": {
     "type": "git",
@@ -28,8 +25,7 @@
     "@pmmmwh/react-refresh-webpack-plugin": "^0.5.10",
     "@types/webpack": "5.28.0",
     "@types/webpack-env": "^1.16.2",
-    "babel-loader": "^8.2.2",
-    "css-loader": "^5.2.1",
+    "css-loader": "^6.2.0",
     "file-loader": "^6.0.0",
     "fork-ts-checker-webpack-plugin": "^6.3.3",
     "html-loader": "^2.1.2",
@@ -45,7 +41,7 @@
     "webpack-dev-server": "^4.2.1"
   },
   "dependencies": {
-    "@aexol-studio/styling-system": "^0.2.21",
+    "@aexol-studio/styling-system": "^0.2.26",
     "@emotion/react": "^11.10.5",
     "@emotion/styled": "^11.10.5",
     "graphql-editor": "^7.3.0",

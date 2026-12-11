@@ -1,6 +1,6 @@
 {
   "name": "graphql-editor-worker",
-  "version": "7.3.1",
+  "version": "7.4.0",
   "private": false,
   "license": "MIT",
   "description": "Visual node editor for GraphQL",
@@ -8,12 +8,9 @@
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "scripts": {
-    "build": "ttsc --build tsconfig.build.json",
-    "start": "ttsc --build tsconfig.build.json --watch",
-    "lint": "eslint \"./src/**/*.{ts,js}\" --quiet --fix && prettier --write \"./src/**/*.{ts,js}\" "
-  },
-  "resolutions": {
-    "@types/react": "^16.9.11"
+    "build": "tsc --build tsconfig.build.json && tsc-alias -p tsconfig.build.json",
+    "start": "concurrently \"tsc --build tsconfig.build.json --watch\" \"tsc-alias -p tsconfig.build.json --watch\"",
+    "lint": "eslint \"./src/**/*.{ts,tsx}\" --fix && prettier --write \"./src/**/*.{ts,tsx}\""
   },
   "repository": {
     "type": "git",
@@ -30,8 +27,9 @@
     "@qix/elkjs-patched": "^0.8.0-patch3",
     "d3": "^7.8.4",
     "elkjs": "^0.8.2",
+    "graphql": "^16.11.0",
     "graphql-js-tree": "^3.0.1",
-    "graphql-language-service": "3.2.5"
+    "graphql-language-service": "^6.0.1"
   },
   "config": {
     "commitizen": {
@@ -40,5 +38,24 @@
   },
   "devDependencies": {
     "@types/d3": "^7.4.0"
+  },
+  "sideEffects": false,
+  "files": [
+    "lib"
+  ],
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./lib/*.js": "./lib/*.js",
+    "./lib/*": "./lib/*.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

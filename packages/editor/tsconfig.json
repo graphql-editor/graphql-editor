@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "sourceMap": true,
-    "target": "es5",
+    "target": "es2019",
     "jsx": "react",
     "module": "commonjs",
     "moduleResolution": "node",
@@ -20,15 +20,6 @@
     "paths": {
       "@/*": ["./*"]
     },
-    "plugins": [
-      {
-        "transform": "typescript-transform-paths"
-      },
-      {
-        "transform": "typescript-transform-paths",
-        "afterDeclarations": true
-      }
-    ],
     "skipLibCheck": true
   },
   "exclude": ["lib", "sandbox", "docs", "__mocks__", "jest.config.js"]

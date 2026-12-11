@@ -17,15 +17,6 @@
     "paths": {
       "@/*": ["./*"]
     },
-    "plugins": [
-      {
-        "transform": "typescript-transform-paths"
-      },
-      {
-        "transform": "typescript-transform-paths",
-        "afterDeclarations": true
-      }
-    ],
     "skipLibCheck": true,
     "composite": true
   },
