@@ -38,7 +38,7 @@
     "webpack": "^5.53.0",
     "webpack-cleanup-plugin": "^0.5.1",
     "webpack-cli": "^4.8.0",
-    "webpack-dev-server": "^4.2.1"
+    "webpack-dev-server": "^5.2.6"
   },
   "dependencies": {
     "@aexol-studio/styling-system": "^0.2.26",
