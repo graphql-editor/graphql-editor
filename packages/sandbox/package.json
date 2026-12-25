@@ -41,15 +41,15 @@
     "webpack-dev-server": "^4.2.1"
   },
   "dependencies": {
-    "@aexol-studio/styling-system": "^0.2.26",
+    "@aexol-studio/styling-system": "^0.3.0",
     "@emotion/react": "^11.10.5",
     "@emotion/styled": "^11.10.5",
     "graphql-editor": "^7.4.0",
-    "graphql-js-tree": "^3.0.1",
-    "socket.io-client": "^4.7.2",
-    "y-monaco": "^0.1.5",
+    "graphql-js-tree": "^3.0.4",
+    "socket.io-client": "^4.8.4",
+    "y-monaco": "^0.1.6",
     "y-websocket": "^1.5.3",
-    "yjs": "^13.6.11"
+    "yjs": "^13.6.33"
   },
   "config": {
     "commitizen": {
