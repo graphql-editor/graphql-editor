@@ -5,13 +5,10 @@
   "license": "MIT",
   "description": "Visual node editor for GraphQL",
   "homepage": "https://graphqleditor.com",
-  "main": "lib/index.js",
-  "types": "lib/index.d.ts",
   "scripts": {
     "start": "webpack serve --port 1568 --hot --open",
     "build-web": "webpack build --config ./webpack.build.js --progress",
     "start-ci": "webpack serve --config ./webpack.config.ci.js --port 1568 --hot --open",
-    "e2e:test": "cypress open",
     "lint": "eslint \"index.tsx\" \"apps\" \"schema\" --fix && prettier --write \"index.tsx\" \"apps/**/*.{ts,tsx}\" \"schema/**/*.ts\""
   },
   "repository": {
@@ -19,7 +16,7 @@
     "url": "https://github.com/graphql-editor/graphql-editor.git"
   },
   "bugs": {
-    "url": "https://github.com/graphql-editor/graphql-editor.git"
+    "url": "https://github.com/graphql-editor/graphql-editor/issues"
   },
   "devDependencies": {
     "@pmmmwh/react-refresh-webpack-plugin": "^0.5.10",

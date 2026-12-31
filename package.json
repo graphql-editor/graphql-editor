@@ -5,8 +5,6 @@
   "license": "MIT",
   "description": "Visual node editor for GraphQL",
   "homepage": "https://graphqleditor.com",
-  "main": "lib/index.js",
-  "types": "lib/index.d.ts",
   "scripts": {
     "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\" --fix && prettier --write \"packages/*/src/**/*.{ts,tsx}\"",
     "run-all": "npm run build --ws --if-present && concurrently \"npm run start -w graphql-editor-worker\" \"npm run start -w graphql-editor\" \"npm run start -w sandbox\" ",
@@ -21,13 +19,13 @@
     "url": "https://github.com/graphql-editor/graphql-editor.git"
   },
   "bugs": {
-    "url": "https://github.com/graphql-editor/graphql-editor.git"
+    "url": "https://github.com/graphql-editor/graphql-editor/issues"
   },
   "devDependencies": {
     "@monaco-editor/react": "^4.7.0",
     "@types/file-saver": "^2.0.5",
     "@types/jest": "^29.5.14",
-    "@types/node": "^16.9.2",
+    "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/remarkable": "^2.0.3",
@@ -39,7 +37,6 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
-    "husky": "^7.0.2",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
     "monaco-editor": "^0.43.0",

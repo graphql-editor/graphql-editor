@@ -3,7 +3,7 @@
   "version": "7.4.0",
   "private": false,
   "license": "MIT",
-  "description": "Visual node editor for GraphQL",
+  "description": "GraphQL schema validation and layout worker for graphql-editor",
   "homepage": "https://graphqleditor.com",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -17,7 +17,7 @@
     "url": "https://github.com/graphql-editor/graphql-editor.git"
   },
   "bugs": {
-    "url": "https://github.com/graphql-editor/graphql-editor.git"
+    "url": "https://github.com/graphql-editor/graphql-editor/issues"
   },
   "peerDependencies": {
     "webpack": ">=5.53.0",

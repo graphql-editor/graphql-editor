@@ -4,8 +4,9 @@
   "private": false,
   "license": "MIT",
   "description": "Sync folders with svg's to react typescript components",
-  "main": "index.js",
-  "types": "index.d.ts",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": ["lib"],
   "scripts": {
     "start": "tsc --watch",
     "build": "tsc",

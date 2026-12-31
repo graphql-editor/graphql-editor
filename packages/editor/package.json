@@ -19,7 +19,7 @@
     "url": "https://github.com/graphql-editor/graphql-editor.git"
   },
   "bugs": {
-    "url": "https://github.com/graphql-editor/graphql-editor.git"
+    "url": "https://github.com/graphql-editor/graphql-editor/issues"
   },
   "peerDependencies": {
     "@monaco-editor/react": ">=4.2.2",
