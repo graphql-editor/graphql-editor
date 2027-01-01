@@ -20,7 +20,7 @@ export type GqlCodePaneProps = {
 } & GqlCodePaneOuterProps;
 
 /**
- * React compontent holding GraphQL IDE
+ * React component holding GraphQL IDE
  */
 export const GqlCodePane = (props: GqlCodePaneProps) => {
   const { schema, readonly, onChange, gql } = props;

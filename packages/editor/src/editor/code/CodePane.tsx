@@ -43,7 +43,7 @@ export type CodePaneProps = Pick<LiveSchemaEditorProps, "onContentChange"> & {
 export type CodePaneApi = Pick<LiveSchemaEditorApi, "receive">;
 
 /**
- * React compontent holding GraphQL IDE
+ * React component holding GraphQL IDE
  */
 export const CodePane = React.forwardRef<CodePaneApi, CodePaneProps>(
   (props, ref) => {

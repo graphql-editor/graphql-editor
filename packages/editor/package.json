@@ -63,7 +63,10 @@
   },
   "sideEffects": false,
   "files": [
-    "lib"
+    "lib",
+    "!lib/src",
+    "!**/*.tsbuildinfo",
+    "!**/*.map"
   ],
   "exports": {
     ".": {

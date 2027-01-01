@@ -15,6 +15,9 @@ _Changes to the codebase **and** related documentation, e.g. for a new feature, 
   - [Reporting Issues](#reporting-issues)
   - [Code Contribution](#code-contribution)
   - [Building the project](#building-the-project)
+    - [Linting](#linting)
+    - [Testing](#testing)
+    - [Published packages](#published-packages)
   - [Releasing](#releasing)
   - [Submitting Patches](#submitting-patches)
     - [Code Contribution Guidelines](#code-contribution-guidelines)
@@ -42,6 +45,9 @@ GraphQL Editor is still looking for its direction so remember functionality has 
 
 ## Building the project
 
+Node.js `>=20` is required (`engines` in the root `package.json`); development
+and CI use Node 22 (`.nvmrc` and `.github/workflows/*.yml`).
+
 ```bash
 npm ci                            # install from the lockfile (uses the committed .npmrc)
 npm run build --ws --if-present   # compile the workspaces that have a build script
@@ -53,9 +59,34 @@ is picked up — it is required. A few transitive UI packages still cap their Re
 peer at `^18`, so without this flag `npm ci` fails with `ERESOLVE` (see the
 comments in `.npmrc`).
 
-The packages published to npm are **`graphql-editor`** and
-**`graphql-editor-worker`** (see `.github/workflows/release.yml`). The remaining
-workspaces (`sandbox`, `socket-live-test`, `svg-ts-sync`) are not published.
+`npm run run-all` builds all workspaces that have a build script and then runs
+the `graphql-editor-worker`, `graphql-editor` and `sandbox` watch servers
+concurrently. The sandbox dev server listens on port `1568`
+(`http://localhost:1568`, from `webpack serve --port 1568 --hot --open` in
+`packages/sandbox/package.json`).
+
+### Linting
+
+`npm run lint` at the root runs ESLint with `--fix` and Prettier over
+`packages/*/src/**/*.{ts,tsx}`. Individual packages that define a `lint` script
+(`graphql-editor`, `graphql-editor-worker`, `sandbox`) can also be linted on
+their own, e.g. `npm run lint -w graphql-editor`.
+
+### Testing
+
+There is no root test script. Jest is configured in
+`packages/editor/jest.config.js` and `npm run test -w graphql-editor` invokes it,
+but there are currently **zero test files** matching `**/*.test.ts` or
+`**/*.test.tsx` in the repository. The `bdd/` directory contains `.feature`
+files, but no runner script is wired up to execute them.
+
+### Published packages
+
+`.github/workflows/release.yml` publishes only **`graphql-editor-worker`** and
+**`graphql-editor`** to npm. The remaining workspaces (`sandbox`,
+`socket-live-test`, `svg-ts-sync`) are not published by CI. `svg-ts-sync` has
+`private: false` in `packages/svg-ts-sync/package.json`, so it is publishable
+manually, but no workflow publishes it.
 
 ## Releasing
 

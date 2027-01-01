@@ -8,7 +8,7 @@
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "scripts": {
-    "build": "tsc --build tsconfig.build.json && tsc-alias -p tsconfig.build.json",
+    "build": "rimraf lib tsconfig.build.tsbuildinfo && tsc --build tsconfig.build.json && tsc-alias -p tsconfig.build.json",
     "start": "concurrently \"tsc --build tsconfig.build.json --watch\" \"tsc-alias -p tsconfig.build.json --watch\"",
     "lint": "eslint \"./src/**/*.{ts,tsx}\" --fix && prettier --write \"./src/**/*.{ts,tsx}\""
   },
@@ -41,7 +41,10 @@
   },
   "sideEffects": false,
   "files": [
-    "lib"
+    "lib",
+    "!lib/src",
+    "!**/*.tsbuildinfo",
+    "!**/*.map"
   ],
   "exports": {
     ".": {
