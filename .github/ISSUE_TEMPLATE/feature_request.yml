@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest an improvement or new capability for GraphQL Editor
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping shape GraphQL Editor. Check the [documentation](https://graphqleditor.com/docs/) and existing issues before opening a request.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do that is difficult or impossible today?
+      placeholder: Describe the workflow and why the current behavior falls short
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the feature, API, or UI change you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds or other approaches you have considered.
+    validations:
+      required: false

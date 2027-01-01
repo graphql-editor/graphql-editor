@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { transition } from "@/vars";
 import styled from "@emotion/styled";
 
@@ -9,8 +9,10 @@ const Input = styled.input`
   min-width: 18ch;
   font-family: ${({ theme }) => theme.fontFamilySans};
   font-size: ${({ theme }) => theme.fontSize.caption};
+  line-height: 16px;
   text-align: left;
-  padding: 0.25rem 1rem;
+  padding: 0;
+  align-self: stretch;
   &:focus:not(:focus-visible) {
     outline: none;
   }
@@ -36,7 +38,12 @@ export const EditableDefaultValue: React.FC<EditableDefaultValueProps> = ({
   style = {},
 }) => {
   const [editedValue, setEditedValue] = useState(value);
+  const cancelRef = useRef(false);
   const checkEdit = () => {
+    if (cancelRef.current) {
+      cancelRef.current = false;
+      return;
+    }
     if (onChange) {
       if (editedValue !== value) {
         onChange(editedValue);
@@ -55,8 +62,18 @@ export const EditableDefaultValue: React.FC<EditableDefaultValueProps> = ({
           if (e.key === "Enter") {
             checkEdit();
           }
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            cancelRef.current = true;
+            setEditedValue(value);
+            e.currentTarget.blur();
+          }
         }}
-        onChange={(e) => setEditedValue(e.target.value)}
+        onChange={(e) => {
+          cancelRef.current = false;
+          setEditedValue(e.target.value);
+        }}
       />
     </>
   );

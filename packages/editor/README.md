@@ -1,6 +1,19 @@
 # graphql-editor
 
+[![npm](https://img.shields.io/npm/v/graphql-editor.svg)](https://www.npmjs.com/package/graphql-editor)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
+
 GraphQL Editor is a visual GraphQL schema designer and Monaco-based code editor for React. It renders schemas as an interactive node graph synchronized with SDL code, validates schemas in a Web Worker, compares schema versions, and generates documentation from GraphQL descriptions.
+
+Use it as a React GraphQL editor to draw an SDL diagram, explore a GraphQL visualizer graph, edit SDL in a Monaco IDE with GraphQL schema validation, or embed a read-only schema viewer. Try the [live GraphQL Editor demo](https://graphqleditor.com/editor/) and read the [documentation](https://graphqleditor.com/docs/).
+
+## Contents
+
+- [Installation](#installation)
+- [Usage](#usage)
+- [Worker setup](#worker-setup)
+- [Documentation](#documentation)
+- [License](#license)
 
 ## Installation
 

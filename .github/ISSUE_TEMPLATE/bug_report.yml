@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a defect in GraphQL Editor, graphql-editor-worker, or the documentation
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. For general questions, join our [Discord](https://discord.gg/wVcZdmd) instead.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and what you expected to happen.
+      placeholder: A clear description of the problem
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps or a small SDL snippet / code sample that reproduces the issue.
+      placeholder: |
+        1. Paste SDL: `type Query { hello: String }`
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: graphql-editor version
+      placeholder: "7.4.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, Node.js version, React version, and bundler (e.g. webpack 5).
+      placeholder: "Chrome 120, Node 22, React 18, webpack 5"
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or screenshots
+      description: Paste any console errors (please remove tokens or private schema data first).
+      render: shell
+    validations:
+      required: false

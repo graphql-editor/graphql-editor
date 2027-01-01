@@ -3,12 +3,14 @@ import styled from "@emotion/styled";
 import { dataIt } from "@/Models";
 
 const Main = styled.textarea`
-  background: ${({ theme }) => theme.neutrals.L6};
+  background: var(--node-card, ${({ theme }) => theme.neutrals.L6});
   color: ${({ theme }) => theme.text.default};
-  padding: 1rem;
+  padding: ${({ theme }) => theme.space.xs};
   width: 100%;
   border: 0;
   resize: none;
+  box-sizing: border-box;
+  min-height: ${({ theme }) => theme.space.xl};
   &:focus:not(:focus-visible) {
     outline: none;
   }
@@ -17,10 +19,11 @@ const Main = styled.textarea`
     outline-offset: 2px;
   }
   cursor: pointer;
-  border-top-left-radius: 0.5rem;
-  border-top-right-radius: 0.5rem;
+  border-top-left-radius: ${({ theme }) => theme.border.primary.radius};
+  border-top-right-radius: ${({ theme }) => theme.border.primary.radius};
   font-family: ${({ theme }) => theme.fontFamilySans};
-  font-size: ${({ theme }) => theme.fontSize.body};
+  font-size: ${({ theme }) => theme.fontSize.caption};
+  line-height: 24px;
   &:focus {
     cursor: auto;
   }
@@ -30,7 +33,7 @@ const Main = styled.textarea`
 `;
 
 const MainWrapper = styled.div`
-  padding: 0.33rem;
+  padding: ${({ theme }) => theme.space.xs};
   border: 0;
   border-bottom-color: ${({ theme }) => `${theme.divider.main}`};
   border-bottom-width: 1px;
@@ -80,9 +83,24 @@ export const ActiveDescription: React.FC<{
         onBlur={(e) => {
           e.currentTarget.style.height = "auto";
           if (isLocked) return;
-          if (DescriptionRef.current) {
-            currentRef.current = text;
-            onChange(text);
+          if (
+            DescriptionRef.current &&
+            destroyRef.current !== currentRef.current
+          ) {
+            currentRef.current = destroyRef.current;
+            onChange(destroyRef.current);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !isLocked) {
+            e.preventDefault();
+            e.stopPropagation();
+            // Restore original text and keep both refs in sync so neither
+            // the ensuing blur nor the unmount cleanup commits a change.
+            setText(value);
+            currentRef.current = value;
+            destroyRef.current = value;
+            DescriptionRef.current?.blur();
           }
         }}
         onChange={(e) => {

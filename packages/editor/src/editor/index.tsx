@@ -13,10 +13,10 @@ import { ThemeProvider as ScThemeProvider } from "@emotion/react";
 import { LayoutStateProvider } from "@/state/containers/layout";
 import { SortStateProvider } from "@/state/containers/sort";
 import { GqlEditor, GqlEditorProps } from "@/editor/GqlEditor";
-import { MainTheme } from "@/gshared/theme/MainTheme";
+import { defaultEditorTheme } from "@/gshared/theme/MainTheme";
 import { RouterProvider, EditorRoutes } from "@/state/containers/router";
 import { EmbeddedEditor, EmbeddedEditorProps } from "@/editor/EmbeddedEditor";
-import { themeColors, ToastsProvider } from "@aexol-studio/styling-system";
+import { ToastsProvider } from "@aexol-studio/styling-system";
 import { CodePane, CodePaneApi, CodePaneProps } from "@/editor/code";
 import { ErrorsList } from "@/shared/errors/ErrorsList";
 
@@ -26,14 +26,12 @@ export { DiffSchema } from "@/editor/code/DiffEditorPane";
 
 export const GraphQLEditor = React.forwardRef<ExternalEditorAPI, EditorProps>(
   ({ ...props }, ref) => {
-    const baseITheme = themeColors("graphqleditor", "dark");
-    const combinedTheme = {
-      ...MainTheme,
-      ...baseITheme,
-      ...(props.fontFamily && { fontFamily: props.fontFamily }),
-      ...(props.fontFamilySans && { fontFamilySans: props.fontFamilySans }),
-    };
-    const theme = props.theme || combinedTheme;
+    const theme =
+      props.theme ||
+      defaultEditorTheme("dark", {
+        ...(props.fontFamily && { fontFamily: props.fontFamily }),
+        ...(props.fontFamilySans && { fontFamilySans: props.fontFamilySans }),
+      });
     return (
       <ThemeProvider initialState={theme}>
         <RouterProvider>
@@ -63,12 +61,7 @@ export const GraphQLEditor = React.forwardRef<ExternalEditorAPI, EditorProps>(
 );
 
 export const EmbeddedGraphQLEditor = ({ ...props }: EmbeddedEditorProps) => {
-  const baseITheme = themeColors("graphqleditor", "dark");
-  const combinedTheme = {
-    ...MainTheme,
-    ...baseITheme,
-  };
-  const theme = props.theme || combinedTheme;
+  const theme = props.theme || defaultEditorTheme("dark");
   return (
     <ThemeProvider initialState={theme}>
       <RouterProvider>
@@ -97,12 +90,7 @@ export const EmbeddedGraphQLEditor = ({ ...props }: EmbeddedEditorProps) => {
 };
 
 export const GraphQLGqlEditor = ({ ...props }: GqlEditorProps) => {
-  const baseITheme = themeColors("graphqleditor", "dark");
-  const combinedTheme = {
-    ...MainTheme,
-    ...baseITheme,
-  };
-  const theme = props.theme || combinedTheme;
+  const theme = props.theme || defaultEditorTheme("dark");
 
   return (
     <ThemeProvider initialState={theme}>
@@ -139,12 +127,7 @@ export const GraphQLSdlCodeDisplay = React.forwardRef<
   CodePaneApi,
   Pick<EditorProps, "path" | "schema" | "theme">
 >(({ ...props }, ref) => {
-  const baseITheme = themeColors("graphqleditor", "dark");
-  const combinedTheme = {
-    ...MainTheme,
-    ...baseITheme,
-  };
-  const theme = props.theme || combinedTheme;
+  const theme = props.theme || defaultEditorTheme("dark");
   return (
     <ThemeProvider initialState={theme}>
       <ErrorsStateProvider>

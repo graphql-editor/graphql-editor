@@ -1,14 +1,8 @@
 import { createContainer } from "unstated-next";
 import { useState } from "react";
-import { EditorTheme, MainTheme } from "@/gshared/theme/MainTheme";
-import { themeColors } from "@aexol-studio/styling-system";
+import { defaultEditorTheme, EditorTheme } from "@/gshared/theme/MainTheme";
 const useThemeContainer = createContainer(
-  (
-    theme: EditorTheme = {
-      ...MainTheme,
-      ...themeColors("graphqleditor", "dark"),
-    }
-  ) => {
+  (theme: EditorTheme = defaultEditorTheme("dark")) => {
     const [currentTheme, setCurrentTheme] = useState(theme);
     return {
       theme: currentTheme,

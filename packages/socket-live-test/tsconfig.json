@@ -16,8 +16,7 @@
         "composite": true,
     },
     "include": [
-        "./**/*",
-        "src/commands/create/files/.gitignore.ts"
+        "./**/*"
     ],
     "exclude": [
         "node_modules"

@@ -24,7 +24,6 @@
   "exclude": [
     "lib",
     "jest.config.js",
-    "__mocks__",
     "**/*.spec.ts",
     "**/*.test.ts"
   ]

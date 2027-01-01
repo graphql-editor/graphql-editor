@@ -1,7 +1,6 @@
 import React from "react";
 import { ParserField } from "graphql-js-tree";
 import styled from "@emotion/styled";
-import { FIELD_NAME_SIZE } from "@/Graf/constants";
 import { ActiveType } from "@/Relation/PanZoom/LinesDiagram/Node/Field/ActiveType";
 import { Stack } from "@aexol-studio/styling-system";
 
@@ -9,17 +8,26 @@ const Main = styled.div<{ printPreviewActive: boolean }>`
   display: flex;
   flex-flow: ${({ printPreviewActive }) =>
     printPreviewActive ? "row wrap" : "row nowrap"};
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: ${({ printPreviewActive }) =>
     printPreviewActive ? "unset" : "auto"};
-  * {
-    text-overflow: ellipsis;
-  }
+  overflow-y: ${({ printPreviewActive }) =>
+    printPreviewActive ? "visible" : "hidden"};
+  white-space: nowrap;
+  text-overflow: ellipsis;
 `;
 
 const Name = styled.div`
-  font-size: ${FIELD_NAME_SIZE}px;
+  font-size: ${({ theme }) => theme.fontSize.body};
+  font-weight: 500;
   color: ${({ theme }) => theme.text.default};
   margin-right: 2px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const Comma = styled.span`

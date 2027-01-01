@@ -27,12 +27,6 @@ npm run build-web
 
 Runs `webpack build --config ./webpack.build.js --progress` and writes the production bundle to `packages/sandbox/out/`. The build code-splits vendor chunks (`react-vendor`, `monaco`, `editorLibs`, `vendor`), extracts a single runtime chunk, and uses `[contenthash:8]` filenames. The Monaco CDN is pinned to `monaco-editor@0.43.0` in `index.tsx`.
 
-For a local dev-config server (using `webpack.config.ci.js`, still on port `1568`):
-
-```bash
-npm run start-ci
-```
-
 ## Cloudflare Pages dev deploy
 
 `.github/workflows/develop.yml` runs on every push to a branch other than `master` and deploys the sandbox build to Cloudflare Pages:

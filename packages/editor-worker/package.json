@@ -1,10 +1,25 @@
 {
   "name": "graphql-editor-worker",
-  "version": "7.4.0",
+  "version": "7.5.0",
   "private": false,
   "license": "MIT",
   "description": "GraphQL schema validation and layout worker for graphql-editor",
   "homepage": "https://graphqleditor.com",
+  "author": "Artur Czemiel",
+  "funding": "https://aexol.com/",
+  "keywords": [
+    "graphql",
+    "graphql-editor",
+    "schema-validation",
+    "validator",
+    "sdl",
+    "parser",
+    "web-worker",
+    "worker",
+    "graph-layout",
+    "elkjs",
+    "typescript"
+  ],
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "scripts": {
@@ -26,15 +41,9 @@
   "dependencies": {
     "@qix/elkjs-patched": "^0.8.0-patch3",
     "d3": "^7.8.4",
-    "elkjs": "^0.8.2",
     "graphql": "^16.11.0",
     "graphql-js-tree": "^3.0.1",
     "graphql-language-service": "^6.0.1"
-  },
-  "config": {
-    "commitizen": {
-      "path": "./node_modules/cz-conventional-changelog"
-    }
   },
   "devDependencies": {
     "@types/d3": "^7.4.0"

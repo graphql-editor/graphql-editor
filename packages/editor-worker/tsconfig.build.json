@@ -20,10 +20,5 @@
     "skipLibCheck": true,
     "composite": true
   },
-  "exclude": [
-    "lib",
-    "__mocks__",
-    "**/*.spec.ts",
-    "**/*.test.ts"
-  ]
+  "exclude": ["lib"]
 }

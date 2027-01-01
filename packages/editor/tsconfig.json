@@ -22,5 +22,5 @@
     },
     "skipLibCheck": true
   },
-  "exclude": ["lib", "__mocks__", "jest.config.js"]
+  "exclude": ["lib", "jest.config.js", "**/*.test.ts"]
 }

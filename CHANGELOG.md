@@ -1,9 +1,29 @@
 # Changelog
 
 All notable changes to this project are documented here. This file follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Conventional Commits](https://www.conventionalcommits.org/) (commitizen with
-`cz-conventional-changelog`).
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
+[Conventional Commits](https://www.conventionalcommits.org/); release entries
+below were compiled manually from conventional commit messages.
+
+## [7.5.0] - 2027-01-01
+
+### Added
+
+- Interactive minimap for the graph canvas with viewport indicator and click/drag navigation, plus fit-to-view and fit-selection controls.
+- Three-tier level-of-detail rendering (full cards, compact cards, dots) with culling margin and scale-dependent edge opacity for large schemas.
+- Per-field border port anchors with cubic S-curve relations, arrowheads, and interactive edge hover/selection.
+- Semantic node header kind labels and pills, double-click / Enter / F2 inline editing, tooltips, and keyboard accessibility improvements for canvas controls.
+- Pan-synced dot grid on the canvas and new unit tests covering colors, packing, node filtering, GraphQL compile/resolve, and editor utilities.
+
+### Changed
+
+- Unified Swiss Grid Purism theming with an 8pt spacing scale and theme-aware AA-contrast dark/light palettes with neutral chrome across the editor and canvas.
+- Symmetric card padding and orphan separation/error handling in relation layout; aligned editor, editor-worker, sandbox, and root versions to 7.5.0.
+- Cleanup of stale assets, SVG sources, BDD fixtures, unused hooks, and obsolete tooling/config files; refreshed package documentation.
+
+### Fixed
+
+- Selection visibility and mouse-wheel/pan-zoom listener fixes, including stale-closure handling.
 
 ## [7.4.0] - 2026-12-11
 
@@ -37,6 +57,7 @@ All notable changes to this project are documented here. This file follows
 
 - File browser functionality: drag-and-drop files, copy/paste/rename/delete/add/move files and folders, expandable directories, and keeping opened files when moving ([#3331c850] and preceding commits).
 
+[7.5.0]: https://github.com/graphql-editor/graphql-editor/releases/tag/7.5.0
 [7.4.0]: https://github.com/graphql-editor/graphql-editor/releases/tag/7.4.0
 [7.3.1]: https://github.com/graphql-editor/graphql-editor/releases/tag/7.3.1
 [7.3.0]: https://github.com/graphql-editor/graphql-editor/releases/tag/7.3.0

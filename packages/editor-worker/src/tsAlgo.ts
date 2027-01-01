@@ -18,12 +18,16 @@ export interface NumberNode {
   vy: number;
   index: number;
   parserField: ParserField;
+  /** Number of field rows actually rendered on the card (after maxFields cap). */
+  visibleFieldCount?: number;
 }
 
 export interface NumberConnection {
   source: string;
   target: string;
   connectionType?: string;
+  /** Index of the field row on `source` that declared this reference. */
+  sourceFieldIndex?: number;
 }
 
 export function storeCoordinates(
@@ -86,7 +90,16 @@ export const sortNodesTs = ({
       }
     }
     const fieldCount = Math.min(n.args.length, maxFields);
-    const nodeHeight = 43 + fieldCount * 26 + 12;
+    // Keep in sync with RELATION_CONSTANTS.TOP_HEIGHT (56),
+    // RELATION_CONSTANTS.FIELD_HEIGHT (32) and the card's symmetric field-area
+    // padding (8px top + 8px bottom = 16px total)
+    // in packages/editor/src/Relation/PanZoom/LinesDiagram/Lines/constants.ts.
+    // CARD_HORIZONTAL_PADDING mirrors MainTheme.space.md (16px); MIN_NODE_WIDTH
+    // (160px) leaves room for the header kind icon + uppercase kind label.
+    // The worker bundle cannot import editor UI modules.
+    const CARD_HORIZONTAL_PADDING = 16;
+    const MIN_NODE_WIDTH = 160;
+    const nodeHeight = 56 + fieldCount * 32 + 16;
     const fieldLengths =
       Math.max(
         ...n.args.map((a) => {
@@ -109,13 +122,18 @@ export const sortNodesTs = ({
       ) * 8;
     const nameLength =
       8 * (n.name.length + compileType(n.type.fieldType).length + 1);
-    const nodeWidth = Math.min(Math.max(fieldLengths, nameLength), maxWidth);
+    const nodeWidth = Math.min(
+      Math.max(fieldLengths, nameLength, MIN_NODE_WIDTH) +
+        2 * CARD_HORIZONTAL_PADDING,
+      maxWidth
+    );
     return {
       x: Math.floor(Math.random() * 1000),
       y: Math.floor(Math.random() * 1000),
       ...existingNode,
       height: nodeHeight,
       width: nodeWidth,
+      visibleFieldCount: fieldCount,
       id: n.id,
       parserField: n,
     } as NumberNode;
@@ -147,7 +165,11 @@ export const sortNodesTs = ({
       firstNonExtensionNodeByName.set(node.name, node);
     }
   }
-  const idempotentInsert = (n: ParserField, tname: string) => {
+  const idempotentInsert = (
+    n: ParserField,
+    tname: string,
+    field?: Pick<NumberConnection, "sourceFieldIndex">
+  ) => {
     const relatedNode = firstNonExtensionNodeByName.get(tname);
     const interfaces = n.interfaces.map((interfaceName) =>
       firstNodeByName.get(interfaceName)
@@ -166,6 +188,7 @@ export const sortNodesTs = ({
       pushConnection({
         source: n.id,
         target: relatedNode.id,
+        ...field,
       });
     }
     for (const interfaceNode of interfaces) {
@@ -200,10 +223,11 @@ export const sortNodesTs = ({
     }
   };
   for (const n of nodes) {
-    n.args.forEach((a) => {
-      idempotentInsert(n, getTypeName(a.type.fieldType));
+    n.args.forEach((a, fieldIndex) => {
+      const field = { sourceFieldIndex: fieldIndex };
+      idempotentInsert(n, getTypeName(a.type.fieldType), field);
       a.args.forEach((aa) => {
-        idempotentInsert(n, getTypeName(aa.type.fieldType));
+        idempotentInsert(n, getTypeName(aa.type.fieldType), field);
       });
     });
   }

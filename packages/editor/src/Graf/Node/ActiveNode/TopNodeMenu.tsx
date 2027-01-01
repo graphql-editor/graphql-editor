@@ -39,14 +39,26 @@ import { InteractiveButton } from "@/shared/components/Interactive";
 type PossibleMenus =
   "field" | "interface" | "directive" | "options" | "operations";
 const NodeIconArea = styled(InteractiveButton)<{ opened?: boolean }>`
+  box-sizing: border-box;
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: ${({ theme }) => theme.space.xl};
+  min-height: ${({ theme }) => theme.space.xl};
+  width: ${({ theme }) => theme.space.xl};
+  height: ${({ theme }) => theme.space.xl};
+  padding: ${({ theme }) => theme.space.xxs};
   transition: ${transition};
   &:hover {
     color: ${({ theme }) => theme.accent.L2};
   }
   color: ${({ opened, theme }) =>
     opened ? theme.accent.L2 : theme.text.default};
+`;
+
+const NodeMenuStack = styled(Stack)`
+  box-sizing: border-box;
+  gap: ${({ theme }) => theme.space.xs};
 `;
 
 export const TopNodeMenu: React.FC<{
@@ -96,7 +108,7 @@ export const TopNodeMenu: React.FC<{
   };
 
   return (
-    <Stack direction="row" gap="0.5rem" align="center">
+    <NodeMenuStack direction="row" align="center">
       {!isLibrary && (
         <>
           {node.data.type !== TypeDefinition.ScalarTypeDefinition &&
@@ -310,6 +322,6 @@ export const TopNodeMenu: React.FC<{
           )}
         </ContextMenu>
       )}
-    </Stack>
+    </NodeMenuStack>
   );
 };

@@ -3,6 +3,7 @@ import { SelectedNodeId } from "@/state/containers/trees";
 import { FieldProps as GrafFieldProps } from "@/Graf/Node/models";
 import styled from "@emotion/styled";
 import { ParserField, TypeSystemDefinition } from "graphql-js-tree";
+import { compileTypeOptions } from "@/GraphQL/Compile";
 import {
   RELATION_CONSTANTS,
   PRINT_PREVIEW_FIELD_HEIGHT,
@@ -10,26 +11,30 @@ import {
 import { ActiveFieldName } from "@/Relation/PanZoom/LinesDiagram/Node/Field/ActiveFieldName";
 import { ActiveType } from "@/Relation/PanZoom/LinesDiagram/Node/Field/ActiveType";
 import { DOMClassNames } from "@/shared/hooks/DOMClassNames";
+import { getNodeSurfaceTokens } from "@/gshared/theme/MainTheme";
 import { Link } from "@aexol-studio/styling-system";
 import { InteractiveButton } from "@/shared/components/Interactive";
 
 const Main = styled(InteractiveButton)<{ printPreviewActive: boolean }>`
   position: relative;
   display: flex;
-  gap: 0.5rem;
+  gap: ${({ theme }) => theme.space.xs};
   align-items: center;
   height: ${({ printPreviewActive }) =>
     printPreviewActive
       ? PRINT_PREVIEW_FIELD_HEIGHT
       : RELATION_CONSTANTS.FIELD_HEIGHT}px;
-  padding: 0 12px;
-  color: ${({ theme }) => theme.text.disabled};
-  margin: ${({ printPreviewActive }) =>
-    printPreviewActive ? "5px -12px" : "0 -12px"};
-  width: calc(100% + 24px);
+  padding: 0 ${({ theme }) => theme.space.md};
+  color: ${({ theme }) => theme.text.default};
+  margin: ${({ printPreviewActive }) => (printPreviewActive ? "5px 0" : "0")};
+  width: 100%;
+  min-width: 0;
   transition: background-color 0.25s ease-in-out;
   &:hover {
-    background-color: ${({ theme }) => theme.neutrals.L5};
+    background-color: var(
+      --node-header,
+      ${({ theme }) => getNodeSurfaceTokens(theme).header}
+    );
   }
 `;
 
@@ -94,9 +99,25 @@ const FieldInner = (props: FieldProps) => {
       });
     }
   };
+  // Native title keeps the memoized field row lightweight (no Tooltip state,
+  // framer-motion wrapper or extra DOM elements that could shift node
+  // geometry and SVG edge anchors).
+  const argsLabel = node.args?.length
+    ? `(${node.args
+        .map((a) => `${a.name}: ${compileTypeOptions({ type: a.type })}`)
+        .join(", ")})`
+    : "";
+  const description = node.description?.trim();
+  const fieldTooltip = [
+    `${node.name}${argsLabel}: ${compileTypeOptions({ type: node.type })}`,
+    description,
+  ]
+    .filter(Boolean)
+    .join("\n");
   return (
     <Main
       className={DOMClassNames.nodeField}
+      title={fieldTooltip}
       onClick={(e) => {
         e.stopPropagation();
         nodeClick(node);

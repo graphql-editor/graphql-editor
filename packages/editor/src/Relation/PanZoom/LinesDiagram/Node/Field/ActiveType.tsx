@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { ParserField } from "graphql-js-tree";
 import { compileScalarTypes, compileTypeOptions } from "@/GraphQL/Compile";
 import styled from "@emotion/styled";
+import { getNodeTypeAccent } from "@/gshared/theme/MainTheme";
 export const ActiveType: React.FC<
   Pick<ParserField, "type"> & {
     parentTypes?: Record<string, string>;
@@ -46,20 +47,15 @@ export const ActiveType: React.FC<
 };
 
 const AType = styled.a<{ clickable?: boolean; color?: string }>`
+  font-size: ${({ theme }) => theme.fontSize.caption};
+  font-weight: 400;
+  flex-shrink: 0;
   color: ${({ color, theme }) =>
-    color
-      ? theme.colors[color as keyof typeof theme.colors]
-        ? theme.colors[color as keyof typeof theme.colors]
-        : theme.text.default
-      : theme.text.default};
+    color ? getNodeTypeAccent(theme, color) : theme.text.default};
   :hover {
     color: ${({ color, theme, clickable }) => {
       if (!clickable) {
-        return color
-          ? theme.colors[color as keyof typeof theme.colors]
-            ? theme.colors[color as keyof typeof theme.colors]
-            : theme.text.default
-          : theme.text.default;
+        return color ? getNodeTypeAccent(theme, color) : theme.text.default;
       }
       return theme.accent.L1;
     }};

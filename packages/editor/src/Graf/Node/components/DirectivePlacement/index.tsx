@@ -7,6 +7,7 @@ import {
 import { ParserField } from "graphql-js-tree";
 import { transition } from "@/vars";
 import { InteractiveButton } from "@/shared/components/Interactive";
+import { getNodePillColors } from "@/gshared/theme/MainTheme";
 
 interface NodeDirectiveProps {
   onDelete: () => void;
@@ -14,17 +15,38 @@ interface NodeDirectiveProps {
   children?: React.ReactNode;
 }
 
-const NodeDirectiveBlock = styled(InteractiveButton)<{ isLocked?: boolean }>`
-  padding: 0.25rem 0.5rem;
-  color: ${({ theme }) => theme.colors.directive};
+const PillKind = styled.span`
+  font-family: ${({ theme }) => theme.fontFamily};
   font-size: ${({ theme }) => theme.fontSize.caption};
-  border-radius: ${(p) => p.theme.border.primary.radius};
-  position: relative;
+  font-weight: 600;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: inherit;
+`;
+
+const NodeDirectiveBlock = styled(InteractiveButton)`
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.xs};
+  min-height: ${({ theme }) => theme.space.xl};
+  padding: ${({ theme }) => theme.space.xxs} ${({ theme }) => theme.space.xs};
+  color: ${({ theme }) =>
+    getNodePillColors(theme, "directive", 0.16).foreground};
+  font-family: ${({ theme }) => theme.fontFamilySans};
+  font-size: ${({ theme }) => theme.fontSize.caption};
+  font-weight: 500;
+  line-height: 16px;
+  border-radius: ${({ theme }) => theme.border.primary.radius};
   transition: ${transition};
-  border: 1px solid currentColor;
+  border: 1px solid
+    ${({ theme }) => getNodePillColors(theme, "directive", 0.16).border};
+  background-color: ${({ theme }) =>
+    getNodePillColors(theme, "directive", 0.16).tint};
   &:hover {
-    border: 1px ${({ isLocked }) => (isLocked ? "solid" : "dashed")}
-      currentColor;
+    border-color: ${({ theme }) =>
+      getNodePillColors(theme, "directive", 0.16).accent};
   }
 `;
 
@@ -43,6 +65,7 @@ export const DirectivePlacement: React.FC<NodeDirectiveProps> = ({
         onDelete();
       }}
     >
+      <PillKind>DIR</PillKind>
       {children}
     </NodeDirectiveBlock>
   );
@@ -53,18 +76,27 @@ interface CreateNodeDirectiveProps {
   node: ParserField;
 }
 const CreateDirectiveBlock = styled(InteractiveButton)`
-  padding: 0.25rem 0.5rem;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.xs};
+  min-height: ${({ theme }) => theme.space.xl};
+  padding: ${({ theme }) => theme.space.xxs} ${({ theme }) => theme.space.xs};
+  font-family: ${({ theme }) => theme.fontFamilySans};
   font-size: ${({ theme }) => theme.fontSize.caption};
-  color: ${({ theme }) => theme.text.default};
-  border-radius: ${(p) => p.theme.border.primary.radius};
-  position: relative;
-  border: 1px dashed currentColor;
+  font-weight: 500;
+  line-height: 16px;
+  color: ${({ theme }) =>
+    getNodePillColors(theme, "directive", 0.16).foreground};
+  border-radius: ${({ theme }) => theme.border.primary.radius};
+  border: 1px solid
+    ${({ theme }) => getNodePillColors(theme, "directive", 0.16).border};
+  background-color: ${({ theme }) =>
+    getNodePillColors(theme, "directive", 0.16).tint};
   transition: ${transition};
-  svg {
-    fill: ${({ theme }) => theme.colors.directive};
-  }
-  :hover {
-    color: ${({ theme }) => theme.colors.directive};
+  &:hover {
+    border-color: ${({ theme }) =>
+      getNodePillColors(theme, "directive", 0.16).accent};
   }
 `;
 
@@ -88,7 +120,8 @@ export const CreateNodeDirective: React.FC<CreateNodeDirectiveProps> = ({
             setMenuOpen(true);
           }}
         >
-          Add placement
+          <PillKind>+</PillKind>
+          <span>Add placement</span>
         </CreateDirectiveBlock>
       )}
     >

@@ -17,11 +17,13 @@ interface MenuScrollingAreaProps extends React.DetailedHTMLProps<
     arrowDown?: () => void;
     arrowUp?: () => void;
   };
+  onEscape?: () => void;
 }
 
 export const MenuScrollingArea: React.FC<MenuScrollingAreaProps> = ({
   children,
   controls,
+  onEscape,
   ...props
 }) => {
   // Callers pass an inline `controls` object, so its identity churns every
@@ -31,6 +33,8 @@ export const MenuScrollingArea: React.FC<MenuScrollingAreaProps> = ({
   // stale menu.
   const controlsRef = useRef(controls);
   controlsRef.current = controls;
+  const onEscapeRef = useRef(onEscape);
+  onEscapeRef.current = onEscape;
   useEffect(() => {
     function downHandler(e: KeyboardEvent) {
       const { key } = e;
@@ -41,6 +45,11 @@ export const MenuScrollingArea: React.FC<MenuScrollingAreaProps> = ({
       if (key === "ArrowUp") {
         e.preventDefault();
         controlsRef.current?.arrowUp?.();
+      }
+      // Do not preventDefault/stopPropagation here so the enclosing
+      // ContextMenu's Escape listener can also close the menu layer.
+      if (key === "Escape") {
+        onEscapeRef.current?.();
       }
     }
     window.addEventListener("keydown", downHandler);

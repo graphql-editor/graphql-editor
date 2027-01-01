@@ -1,4 +1,5 @@
 import React, {
+  useCallback,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -40,6 +41,7 @@ import {
  * upstream (800ms); node-UI edits were not.
  */
 const SIMULATE_SORT_DEBOUNCE_MS = 250;
+const SELECTION_VIEWPORT_MARGIN_PX = 24;
 
 /**
  * Cheap O(nodes) fingerprint of the layout inputs. Covers exactly what
@@ -123,6 +125,7 @@ type LinesDiagramProps = {
   isReadOnly?: boolean;
   parentClass: "focus" | "all";
   setViewportParams: (props: ViewportParams) => void;
+  onLayoutNodes?: (nodes: NumberNode[]) => void;
 };
 
 export interface LinesDiagramApi {
@@ -141,7 +144,14 @@ export const LinesDiagram = React.forwardRef<
   LinesDiagramApi,
   LinesDiagramProps
 >((props, ref) => {
-  const { nodes, setLoading, mainRef, isReadOnly, setViewportParams } = props;
+  const {
+    nodes,
+    setLoading,
+    mainRef,
+    isReadOnly,
+    setViewportParams,
+    onLayoutNodes,
+  } = props;
   const {
     isLibrary,
     setSelectedNodeId,
@@ -185,6 +195,14 @@ export const LinesDiagram = React.forwardRef<
   } = useTransformContext();
   const [simulatedNodes, setSimulatedNodes] = useState<NumberNode[]>();
   const [connections, setConnections] = useState<RelativeNumberConnection[]>();
+  const commitSimulatedNodes = useCallback(
+    (next: NumberNode[]) => {
+      simulatedNodesRef.current = next;
+      setSimulatedNodes(next);
+      onLayoutNodes?.(next);
+    },
+    [onLayoutNodes]
+  );
   // Latest committed layout positions. The debounced simulateSort call reads
   // this at fire time so the warm start uses the newest result instead of a
   // stale closure value (the original effect captured `simulatedNodes` at
@@ -214,6 +232,50 @@ export const LinesDiagram = React.forwardRef<
       setTransform(transformTo.x, transformTo.y, s, 200, "easeOut");
     }
   };
+  // Selection only nudges the viewport when the node is not already fully
+  // visible; repeated selection of an on-screen node must not yank the graph.
+  const ensureNodeVisible = (node: NumberNode) => {
+    const wrapper = instance.wrapperComponent;
+    if (!wrapper) return;
+    const size = wrapper.getBoundingClientRect();
+    const state = instance.transformState;
+    const scale = state.scale;
+    if (!scale) return;
+    const margin = SELECTION_VIEWPORT_MARGIN_PX;
+    const left = state.positionX + (node.x - node.width / 2) * scale;
+    const right = state.positionX + (node.x + node.width / 2) * scale;
+    const top = state.positionY + (node.y - node.height / 2) * scale;
+    const bottom = state.positionY + (node.y + node.height / 2) * scale;
+    if (
+      left >= margin &&
+      right <= size.width - margin &&
+      top >= margin &&
+      bottom <= size.height - margin
+    ) {
+      return;
+    }
+    if (
+      right - left > size.width - 2 * margin ||
+      bottom - top > size.height - 2 * margin
+    ) {
+      zoomToNode(node.x, node.y);
+      return;
+    }
+    let dx = 0;
+    let dy = 0;
+    if (left < margin) dx = margin - left;
+    else if (right > size.width - margin) dx = size.width - margin - right;
+    if (top < margin) dy = margin - top;
+    else if (bottom > size.height - margin) dy = size.height - margin - bottom;
+    if (dx === 0 && dy === 0) return;
+    setTransform(
+      state.positionX + dx,
+      state.positionY + dy,
+      scale,
+      200,
+      "easeOut"
+    );
+  };
 
   useEffect(() => {
     const selectDisposable = DOMEvents.selectNode.disposable(
@@ -230,7 +292,7 @@ export const LinesDiagram = React.forwardRef<
             if (ids?.length) {
               markRelated(ids);
             }
-            zoomToNode(toNode.x, toNode.y);
+            ensureNodeVisible(toNode);
           }
         } else {
           deselectNodes();
@@ -279,9 +341,8 @@ export const LinesDiagram = React.forwardRef<
                 // Superseded by a newer layout request — drop this result.
                 return;
               }
-              simulatedNodesRef.current = positionedNodes;
               setViewportParams(positionParams);
-              setSimulatedNodes(positionedNodes);
+              commitSimulatedNodes(positionedNodes);
               setConnections(connections);
             }
           )
@@ -293,7 +354,13 @@ export const LinesDiagram = React.forwardRef<
           });
       },
     }),
-    [nodes, setLoading, setPrintPreviewActive, setViewportParams]
+    [
+      nodes,
+      setLoading,
+      setPrintPreviewActive,
+      setViewportParams,
+      commitSimulatedNodes,
+    ]
   );
 
   useEffect(() => {
@@ -376,8 +443,7 @@ export const LinesDiagram = React.forwardRef<
   useEffect(() => {
     // compose existing positions
     if (!nodes.length) {
-      setSimulatedNodes([]);
-      simulatedNodesRef.current = [];
+      commitSimulatedNodes([]);
       setConnections([]);
       // An empty node list must not satisfy the layout cache: clear the
       // fingerprint (and any lastLaidOut* state) so re-showing the same
@@ -435,9 +501,8 @@ export const LinesDiagram = React.forwardRef<
             return;
           }
           lastLaidOutFingerprint.current = fingerprint;
-          simulatedNodesRef.current = positionedNodes;
           props.setViewportParams(positionParams);
-          setSimulatedNodes(positionedNodes);
+          commitSimulatedNodes(positionedNodes);
           setConnections(connections);
         })
         .catch((error: unknown) => {

@@ -11,14 +11,17 @@ import styled from "@emotion/styled";
 import { toPng } from "html-to-image";
 import * as vars from "@/vars";
 import {
-  ReactZoomPanPinchRef,
   TransformComponent,
   useControls,
+  useTransformEffect,
+  useTransformInit,
   useTransformContext,
 } from "react-zoom-pan-pinch";
 import { Loader, useToasts } from "@aexol-studio/styling-system";
 import { ParserField } from "graphql-js-tree";
+import { NumberNode } from "graphql-editor-worker";
 import { ControlsBar } from "@/Relation/PanZoom/ControlsBar";
+import { Minimap } from "@/Relation/PanZoom/Minimap";
 import {
   LinesDiagram,
   LinesDiagramApi,
@@ -27,8 +30,27 @@ import {
 import { nodeFilter } from "@/Relation/shared/nodeFilter";
 import { useClickDetector } from "@/shared/hooks/useClickDetector";
 import { dataIt } from "@/Models";
+import { getNodeSurfaceTokens } from "@/gshared/theme/MainTheme";
 
 const MAX_SCHEMA_SIZE = 20000 * 20000;
+// Swiss 4x8 grid: 32 world units, aligned with the 56px (7x8) ControlsBar.
+const GRID_STEP = 32;
+const CONTROLS_BAR_HEIGHT = 56;
+const GRID_BASE_ALPHA = 0.6;
+
+const hexToRgbChannels = (hex: string) => {
+  const clean = hex.replace("#", "");
+  const expanded =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean;
+  const value = Number.parseInt(expanded, 16);
+  if (!Number.isFinite(value)) return "206, 206, 210";
+  return `${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}`;
+};
 
 export const PanZoom: React.FC<{
   nodes: ParserField[];
@@ -38,6 +60,7 @@ export const PanZoom: React.FC<{
 }> = ({ nodes, hide, parentClass, title }) => {
   const mainRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const linesRef = useRef<LinesDiagramApi>(null);
   const {
     setSelectedNodeId,
@@ -61,6 +84,47 @@ export const PanZoom: React.FC<{
   );
 
   const { getContext } = useTransformContext();
+  // Publish the inverse zoom scale for far-LoD node chips so their labels
+  // stay readable (~11px on screen) without shrinking to 2-3px.
+  // Also sync the Swiss dot grid on the canvas wrapper to pan/zoom so its
+  // dots stay locked to the 32px world coordinate grid.
+  const syncInverseScale = useCallback(
+    ({
+      state,
+    }: {
+      state: { scale: number; positionX: number; positionY: number };
+    }) => {
+      const el = wrapperRef.current;
+      if (!el || !state.scale) return;
+      const inverse = Math.min(3, Math.max(1, 1 / state.scale));
+      el.style.setProperty("--node-inverse-scale", inverse.toFixed(3));
+
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const step = GRID_STEP * state.scale;
+      // radial-gradient centers each dot in its tile, so offset by -step/2
+      // to align dots with world multiples of 32px (and wrap modulo step).
+      const wrap = (value: number) => ((value % step) + step) % step;
+      canvas.style.setProperty(
+        "--grid-x",
+        `${wrap(state.positionX - step / 2).toFixed(2)}px`
+      );
+      canvas.style.setProperty(
+        "--grid-y",
+        `${wrap(state.positionY + CONTROLS_BAR_HEIGHT - step / 2).toFixed(2)}px`
+      );
+      canvas.style.setProperty("--grid-step", `${step.toFixed(2)}px`);
+      // Fade the grid out below the far-LoD threshold (0.4) to avoid moire.
+      const fade = Math.min(1, Math.max(0, (state.scale - 0.4) / 0.18));
+      canvas.style.setProperty(
+        "--grid-alpha",
+        (GRID_BASE_ALPHA * fade).toFixed(3)
+      );
+    },
+    []
+  );
+  useTransformInit(syncInverseScale);
+  useTransformEffect(syncInverseScale);
   const {
     editMode,
     baseTypesOn,
@@ -74,6 +138,10 @@ export const PanZoom: React.FC<{
   const [largeSimulationLoading, setLargeSimulationLoading] = useState(false);
   const [zoomingMode, setZoomingMode] = useState<"zoom" | "pan">("pan");
   const [viewportParams, setViewportParams] = useState<ViewportParams>();
+  const [layoutNodes, setLayoutNodes] = useState<NumberNode[]>([]);
+  const handleLayoutNodes = useCallback((next: NumberNode[]) => {
+    setLayoutNodes(next);
+  }, []);
   const [paramsBeforeExport, setParamsBeforeExport] = useState<{
     x: number;
     y: number;
@@ -83,7 +151,6 @@ export const PanZoom: React.FC<{
   const [loadingCounter, setLoadingCounter] = useState(30);
   const [isGraphReloadingAfterPrint, setIsGraphReloadingAfterPrint] =
     useState(false);
-  const ref = useRef<ReactZoomPanPinchRef>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | undefined>(
     undefined
   );
@@ -252,61 +319,88 @@ export const PanZoom: React.FC<{
       )
         setZoomingMode("pan");
     };
-    const scrollListenerZoom = (e: WheelEvent) => {
-      e.preventDefault();
+    const normalizeDelta = (delta: number, deltaMode: number) => {
+      if (deltaMode === WheelEvent.prototype.DOM_DELTA_LINE) {
+        return delta * 16;
+      }
+      if (deltaMode === WheelEvent.prototype.DOM_DELTA_PAGE) {
+        return delta * (wrapper?.clientHeight || 400);
+      }
+      return delta;
+    };
+    const isScrollableTarget = (
+      target: EventTarget | null,
+      deltaX: number,
+      deltaY: number
+    ) => {
+      let el = target instanceof Element ? target : null;
+      while (el && el !== wrapper) {
+        const style = getComputedStyle(el);
+        const canScrollY =
+          (style.overflowY === "auto" || style.overflowY === "scroll") &&
+          el.scrollHeight > el.clientHeight;
+        const canScrollX =
+          (style.overflowX === "auto" || style.overflowX === "scroll") &&
+          el.scrollWidth > el.clientWidth;
+        if ((canScrollY && deltaY !== 0) || (canScrollX && deltaX !== 0)) {
+          return true;
+        }
+        el = el.parentElement;
+      }
+      return false;
     };
     const scrollListener = (e: WheelEvent) => {
+      if (!wrapper) return;
+      // Ctrl/Meta + wheel is handled by react-zoom-pan-pinch's activationKeys;
+      // do not stopPropagation so its zoom handler still receives the event.
+      if (ctrlToZoom && (e.ctrlKey || e.metaKey || zoomingMode === "zoom")) {
+        e.preventDefault();
+        return;
+      }
+      const dx = normalizeDelta(e.deltaX, e.deltaMode);
+      const dy = normalizeDelta(e.deltaY, e.deltaMode);
+      if (isScrollableTarget(e.target, dx, dy)) {
+        // Let the scrollable pane consume the wheel natively; stopping
+        // propagation also keeps react-zoom-pan-pinch from preventing it.
+        e.stopPropagation();
+        return;
+      }
+      const panX = -dx;
+      let panY = -dy;
+      if (dx === 0 && dy === 0) {
+        const legacy =
+          (e.detail
+            ? -e.detail / 3
+            : "wheelDelta" in e
+              ? (e as unknown as { wheelDelta: number }).wheelDelta
+              : 0) * 2;
+        panY = legacy;
+      }
+      if (panX === 0 && panY === 0) return;
+      // Only claim events that actually pan the canvas. stopPropagation also
+      // prevents react-zoom-pan-pinch's own wheel zoom from firing on top of
+      // the pan (its activationKeys are empty when ctrlToZoom is off).
       e.preventDefault();
-      if (!wrapperRef.current) return;
-      if (zoomingMode === "zoom" || !ctrlToZoom) {
-        return;
-      }
-      const factor =
-        (e.detail
-          ? -e.detail / 3
-          : "wheelDelta" in e
-            ? (e as unknown as { wheelDelta: number }).wheelDelta
-            : 0) * 2;
+      e.stopPropagation();
       const transformState = getContext().instance.transformState;
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-        // horizontal pan
-        const newX = e.deltaX
-          ? (transformState.positionX || 0) + factor
-          : transformState.positionX || 0;
-        setTransform(
-          newX,
-          transformState.positionY,
-          transformState.scale,
-          300,
-          "easeOutCubic"
-        );
-        return;
-      } else {
-        // vertical pan
-        const newY = e.deltaY
-          ? (transformState.positionY || 0) + factor
-          : transformState.positionY || 0;
-        setTransform(
-          transformState.positionX,
-          newY,
-          transformState.scale,
-          300,
-          "easeOutCubic"
-        );
-      }
+      setTransform(
+        (transformState.positionX || 0) + panX,
+        (transformState.positionY || 0) + panY,
+        transformState.scale,
+        300,
+        "easeOutCubic"
+      );
     };
     wrapper?.addEventListener("wheel", scrollListener);
-    document.addEventListener("wheel", scrollListenerZoom);
     document.addEventListener("keydown", listenerDown);
     document.addEventListener("keyup", listenerUp);
 
     return () => {
       document.removeEventListener("keydown", listenerDown);
       document.removeEventListener("keyup", listenerUp);
-      document.removeEventListener("wheel", scrollListenerZoom);
       wrapper?.removeEventListener("wheel", scrollListener);
     };
-  }, [ref, zoomingMode, ctrlToZoom, getContext, setTransform]);
+  }, [zoomingMode, ctrlToZoom, getContext, setTransform]);
   const memoizedDiagram = useMemo(() => {
     return (
       <LinesDiagram
@@ -319,6 +413,7 @@ export const PanZoom: React.FC<{
         nodesWithoutFilter={nodes}
         parentClass={parentClass}
         mainRef={mainRef}
+        onLayoutNodes={handleLayoutNodes}
         loading={largeSimulationLoading}
         setLoading={(e) => {
           setLargeSimulationLoading(e);
@@ -334,16 +429,35 @@ export const PanZoom: React.FC<{
     isReadOnly,
     nodes,
     parentClass,
+    handleLayoutNodes,
   ]);
   return (
-    <Wrapper {...dataIt("relationView")} className={parentClass}>
-      <ControlsBar
-        title={title}
-        triggerResimulation={() => {
-          linesRef.current?.triggerResimulation();
+    <Wrapper
+      ref={canvasRef}
+      $hideGrid={printPreviewActive}
+      {...dataIt("relationView")}
+      className={parentClass}
+    >
+      <ControlsWrapper
+        disabled={!!(activeNode && editMode)}
+        inert={!!(activeNode && editMode)}
+        aria-disabled={!!(activeNode && editMode)}
+        onMouseDown={(e) => {
+          if (activeNode && editMode) e.stopPropagation();
         }}
-        downloadPng={downloadPng}
-      />
+        onClick={(e) => {
+          if (activeNode && editMode) e.stopPropagation();
+        }}
+      >
+        <ControlsBar
+          title={title}
+          nodes={layoutNodes}
+          triggerResimulation={() => {
+            linesRef.current?.triggerResimulation();
+          }}
+          downloadPng={downloadPng}
+        />
+      </ControlsWrapper>
       <Main
         ref={wrapperRef}
         onMouseDown={mouseDown}
@@ -378,11 +492,15 @@ export const PanZoom: React.FC<{
           </LoadingContainer>
         )}
       </Main>
+      {!printPreviewActive &&
+        !loading &&
+        !largeSimulationLoading &&
+        layoutNodes.length > 0 && <Minimap nodes={layoutNodes} />}
     </Wrapper>
   );
 };
 
-const Wrapper = styled.div`
+const Wrapper = styled.div<{ $hideGrid?: boolean }>`
   display: flex;
   flex-direction: column;
   position: relative;
@@ -391,7 +509,32 @@ const Wrapper = styled.div`
   height: 100%;
   overflow: hidden;
   transition: ${vars.transition};
-  background: ${({ theme }) => theme.neutrals.L6};
+  background: ${({ theme }) => getNodeSurfaceTokens(theme).canvas};
+  ${({ theme, $hideGrid }) => {
+    if ($hideGrid) return "";
+    // Neutral border token at ~0.6 alpha gives ~1.20:1 (light) / ~1.23:1
+    // (dark) contrast against the canvas: felt, never decorative. Painted
+    // purely as a CSS background (no extra DOM, outside the toPng root).
+    const rgb = hexToRgbChannels(getNodeSurfaceTokens(theme).border);
+    return `
+      background-image: radial-gradient(
+        circle,
+        rgba(${rgb}, var(--grid-alpha, ${GRID_BASE_ALPHA})) 1px,
+        transparent 1.25px
+      );
+      background-size: var(--grid-step, ${GRID_STEP}px) var(--grid-step, ${GRID_STEP}px);
+      background-position: var(--grid-x, 0px) var(--grid-y, 0px);
+    `;
+  }}
+`;
+
+const ControlsWrapper = styled.div<{ disabled?: boolean }>`
+  opacity: ${({ disabled }) => (disabled ? 0.4 : 1)};
+  pointer-events: ${({ disabled }) => (disabled ? "none" : "auto")};
+  filter: ${({ disabled }) => (disabled ? "blur(1px)" : "none")};
+  transition:
+    opacity 0.25s ease-in-out,
+    filter 0.25s ease-in-out;
 `;
 
 const LoadingContainer = styled.div`
@@ -401,8 +544,7 @@ const LoadingContainer = styled.div`
   padding: 2rem;
   gap: 1rem;
   color: ${({ theme }) => theme.text.default};
-  background-color: ${({ theme }) => theme.neutrals.L6};
-  inset: 0;
+  background-color: ${({ theme }) => getNodeSurfaceTokens(theme).canvas};
   font-family: ${({ theme }) => theme.fontFamilySans};
   display: flex;
   align-items: center;

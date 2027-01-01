@@ -13,8 +13,6 @@ module.exports = tseslint.config(
       "**/out/**",
       "**/dist/**",
       "**/*.js",
-      "bdd/**",
-      "bddx/**",
     ],
   },
   js.configs.recommended,

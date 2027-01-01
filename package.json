@@ -1,16 +1,30 @@
 {
   "name": "graphql-editor-monorepo",
-  "version": "7.4.0",
+  "version": "7.5.0",
   "private": true,
   "license": "MIT",
-  "description": "Visual node editor for GraphQL",
+  "description": "Visual GraphQL schema designer and IDE for React / TypeScript",
   "homepage": "https://graphqleditor.com",
+  "author": "Artur Czemiel",
+  "funding": "https://aexol.com/",
+  "keywords": [
+    "graphql",
+    "graphql-editor",
+    "visual-editor",
+    "schema",
+    "sdl",
+    "diagram",
+    "visualization",
+    "ide",
+    "react",
+    "typescript",
+    "monaco",
+    "web-worker"
+  ],
   "scripts": {
     "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\" --fix && prettier --write \"packages/*/src/**/*.{ts,tsx}\"",
+    "test": "npm test --ws --if-present",
     "run-all": "npm run build --ws --if-present && concurrently \"npm run start -w graphql-editor-worker\" \"npm run start -w graphql-editor\" \"npm run start -w sandbox\" ",
-    "run-all-debug": "npm run build --ws --if-present && concurrently \"npm run start -w graphql-editor-worker\" \"npm run start -w graphql-editor\" \"npm run start -w sandbox\" \"firefox -start-debugger-server\" ",
-    "regenerate-icons": "npm run run -w svg-ts-sync -- ./svg ./packages/editor/src/icons",
-    "update-deps": "npm i graphql-js-tree@latest -w graphql-editor && npm i graphql-js-tree@latest -w graphql-editor-worker",
     "patchVersion": "npm version patch --ws --save",
     "socket": "npm run start -w socket-live-test"
   },
@@ -31,7 +45,6 @@
     "@types/remarkable": "^2.0.3",
     "@eslint/js": "^9.39.5",
     "concurrently": "^7.3.0",
-    "cz-conventional-changelog": "^3.3.0",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react": "^7.37.5",
@@ -43,6 +56,7 @@
     "prettier": "^3.10.2",
     "react": "^19",
     "react-dom": "^19",
+    "rimraf": "^3.0.2",
     "ts-jest": "^29.4.15",
     "tsc-alias": "^1.9.12",
     "typescript": "5.9.3",
@@ -55,16 +69,10 @@
     "@qix/elkjs-patched": "^0.8.0-patch3",
     "unstated-next": "^1.1.0"
   },
-  "config": {
-    "commitizen": {
-      "path": "./node_modules/cz-conventional-changelog"
-    }
-  },
   "workspaces": {
     "packages": [
       "./packages/editor-worker",
       "./packages/editor",
-      "./packages/svg-ts-sync",
       "./packages/sandbox",
       "./packages/socket-live-test"
     ]

@@ -9,7 +9,9 @@ const Input = styled.input<{ isError?: boolean; isEditable?: boolean }>`
   min-width: auto;
   padding: 0;
   font-family: ${({ theme }) => theme.fontFamilySans};
-  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
   color: inherit;
 `;
 
@@ -28,18 +30,26 @@ export const EditableText: React.FC<{
   const valueRef = useRef<string>(value);
   const genericId = useRef(Math.random().toString(16));
   const checkEdit = () => {
-    constantValueRef.current = editedValue;
+    // Read the latest typed value from the ref so an Escape cancel (which
+    // resets the ref synchronously before blurring) cannot be committed by
+    // the resulting blur event.
+    const currentValue = valueRef.current;
+    constantValueRef.current = currentValue;
     inputRef.current?.blur();
     setDraggable(true);
     if (isError) {
+      valueRef.current = value;
+      constantValueRef.current = value;
       setEditedValue(value);
       return;
     }
-    if (editedValue && onChange) {
-      if (editedValue !== value) {
-        onChange(editedValue);
+    if (currentValue && onChange) {
+      if (currentValue !== value) {
+        onChange(currentValue);
       }
     } else {
+      valueRef.current = value;
+      constantValueRef.current = value;
       setEditedValue(value);
     }
   };
@@ -59,6 +69,8 @@ export const EditableText: React.FC<{
 
   useEffect(() => {
     setEditedValue(value);
+    valueRef.current = value;
+    constantValueRef.current = value;
   }, [value]);
 
   useEffect(() => {
@@ -92,6 +104,15 @@ export const EditableText: React.FC<{
                 if (e.key === "Enter") {
                   inputRef?.current?.blur();
                 }
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  valueRef.current = value;
+                  constantValueRef.current = value;
+                  setEditedValue(value);
+                  setDraggable(true);
+                  inputRef.current?.blur();
+                }
               }}
               onChange={(e) => {
                 setEditedValue(e.target.value);
@@ -104,11 +125,17 @@ export const EditableText: React.FC<{
           </HiddenSpan>
         </>
       ) : (
-        <span style={{ ...style }}>{editedValue}</span>
+        <ReadOnlyText style={{ ...style }}>{editedValue}</ReadOnlyText>
       )}
     </>
   );
 };
+
+const ReadOnlyText = styled.span`
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+`;
 
 const HiddenSpan = styled.span`
   visibility: hidden;
@@ -117,5 +144,7 @@ const HiddenSpan = styled.span`
   left: 0;
   position: absolute;
   pointer-events: none;
-  font-size: ${({ theme }) => theme.fontSize.bodyLarge};
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
 `;

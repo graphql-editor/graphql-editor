@@ -9,10 +9,19 @@ export enum KeyboardActions {
 }
 // Hoisted to module scope: the factory closes over nothing, so hoisting it
 // keeps behaviour identical and lets `mount` be reference-stable.
+const isEditableTarget = (target: EventTarget | null) => {
+  if (!(target instanceof HTMLElement)) return false;
+  return !!(
+    target.isContentEditable ||
+    target.closest("input, textarea, select, [contenteditable='true']")
+  );
+};
 const handleKeyboard =
   (on: (action: KeyboardActions) => void) => (event: KeyboardEvent) => {
     const ctrl = event.ctrlKey || event.metaKey;
-    if (event.key === "Delete") {
+    // Never hijack the Delete key while the user is editing text in an input
+    // or contentEditable area — let the browser delete characters normally.
+    if (event.key === "Delete" && !isEditableTarget(event.target)) {
       event.preventDefault();
       on(KeyboardActions.Delete);
     }

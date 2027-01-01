@@ -7,6 +7,12 @@ import { DOMClassNames } from "@/shared/hooks/DOMClassNames";
 export const useDomManagerTs = (parent: "focus" | "all") => {
   let parentClass = parent;
 
+  // LoD tiers: full detail above COMPACT_LOD_SCALE, header-only compact card
+  // between FAR_LOD_SCALE and COMPACT_LOD_SCALE, title chip below FAR_LOD_SCALE.
+  const FAR_LOD_SCALE = 0.4;
+  const COMPACT_LOD_SCALE = 0.66;
+  type LoDTier = "full" | "compact" | "far" | undefined;
+
   const DOMGraphNode = manageDomNode(DOMClassNames.node, parentClass);
   const DOMGraphConnection = manageDomNode(
     DOMClassNames.nodeConnection,
@@ -14,7 +20,7 @@ export const useDomManagerTs = (parent: "focus" | "all") => {
   );
   const DOMNavigationNode = manageDomNode(DOMClassNames.navigationTitle);
   const visibleNodesCache = useRef<string[] | undefined>(undefined);
-  const lodCache = useRef<"far" | undefined>(undefined);
+  const lodCache = useRef<LoDTier>(undefined);
 
   const selectNode = (nodeId: string) => {
     deselectNodes();
@@ -71,7 +77,10 @@ export const useDomManagerTs = (parent: "focus" | "all") => {
     nodes: NumberNode[],
     state: ReactZoomPanPinchState,
     size: DOMRect,
-    extraAreaPercentage = 0.0
+    // Keep a small margin of off-screen nodes mounted so panning doesn't
+    // abruptly pop cards in/out at the viewport edges. Applied symmetrically
+    // as a fraction of the viewport on each side.
+    extraAreaPercentage = 0.15
   ) => {
     const pan = {
       x: state.positionX / state.scale,
@@ -82,9 +91,11 @@ export const useDomManagerTs = (parent: "focus" | "all") => {
       w: size.width / state.scale,
       h: size.height / state.scale,
     };
+    const marginX = viewport.w * extraAreaPercentage;
+    const marginY = viewport.h * extraAreaPercentage;
     const bb = {
-      x: [-pan.x, -pan.x + viewport.w * (1 + extraAreaPercentage)],
-      y: [-pan.y, -pan.y + viewport.h * (1 + extraAreaPercentage)],
+      x: [-pan.x - marginX, -pan.x + viewport.w + marginX],
+      y: [-pan.y - marginY, -pan.y + viewport.h + marginY],
     };
     const activeNodes = nodes
       .filter((node) => {
@@ -120,15 +131,22 @@ export const useDomManagerTs = (parent: "focus" | "all") => {
     markInViewport(activeNodes);
   };
   const LoDNodes = (scale: number) => {
-    if (scale < 0.66) {
-      if (lodCache.current === "far") return;
-      DOMGraphNode.addClassToAll("far");
-      lodCache.current = "far";
-    } else {
-      if (!lodCache.current) return;
-      DOMGraphNode.removeClasses(["far"]);
-      lodCache.current = undefined;
+    const tier: Exclude<LoDTier, undefined> =
+      scale < FAR_LOD_SCALE
+        ? "far"
+        : scale < COMPACT_LOD_SCALE
+          ? "compact"
+          : "full";
+    if (lodCache.current === tier) return;
+    // Always clear both LoD classes before applying the new tier so a direct
+    // transition between any two tiers (e.g. via fieldsOn toggle) stays exact.
+    DOMGraphNode.removeClasses(["far", "compact"]);
+    DOMGraphConnection.removeClasses(["far", "compact"]);
+    if (tier !== "full") {
+      DOMGraphNode.addClassToAll(tier);
+      DOMGraphConnection.addClassToAll(tier);
     }
+    lodCache.current = tier;
   };
   return {
     lodCache,

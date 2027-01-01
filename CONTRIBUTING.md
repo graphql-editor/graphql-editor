@@ -74,19 +74,22 @@ their own, e.g. `npm run lint -w graphql-editor`.
 
 ### Testing
 
-There is no root test script. Jest is configured in
-`packages/editor/jest.config.js` and `npm run test -w graphql-editor` invokes it,
-but there are currently **zero test files** matching `**/*.test.ts` or
-`**/*.test.tsx` in the repository. The `bdd/` directory contains `.feature`
-files, but no runner script is wired up to execute them.
+The test suite uses **Jest 29** with **ts-jest**, configured in
+`packages/editor/jest.config.js` (`jsdom` test environment). There are 13 test
+suites (61 tests) under `packages/editor/src/**/*.test.ts`.
+
+```bash
+npm test                 # root: npm test --ws --if-present
+npm test -w graphql-editor
+```
+
+CI runs `npm test --ws --if-present` in `.github/workflows/pr.yml`.
 
 ### Published packages
 
 `.github/workflows/release.yml` publishes only **`graphql-editor-worker`** and
 **`graphql-editor`** to npm. The remaining workspaces (`sandbox`,
-`socket-live-test`, `svg-ts-sync`) are not published by CI. `svg-ts-sync` has
-`private: false` in `packages/svg-ts-sync/package.json`, so it is publishable
-manually, but no workflow publishes it.
+`socket-live-test`) are not published.
 
 ## Releasing
 

@@ -3,6 +3,7 @@ import { ParserField } from "graphql-js-tree";
 import { compileScalarTypes, compileTypeOptions } from "@/GraphQL/Compile";
 import styled from "@emotion/styled";
 import { dataIt } from "@/Models";
+import { getNodeTypeAccent } from "@/gshared/theme/MainTheme";
 export const ActiveGrafType = React.forwardRef<
   HTMLAnchorElement,
   Pick<ParserField, "type"> & {
@@ -48,11 +49,7 @@ export const ActiveGrafType = React.forwardRef<
 
 const Type = styled.a<{ color: string; cursor: "pointer" | "default" }>`
   color: ${({ color, theme }) =>
-    color
-      ? theme.colors[color as keyof typeof theme.colors]
-        ? theme.colors[color as keyof typeof theme.colors]
-        : theme.text.default
-      : theme.text.default};
+    color ? getNodeTypeAccent(theme, color) : theme.text.default};
   cursor: ${({ cursor }) => cursor};
   font-size: ${({ theme }) => theme.fontSize.bodyLarge};
   position: relative;

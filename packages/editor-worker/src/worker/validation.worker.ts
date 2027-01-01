@@ -19,11 +19,86 @@ const ctx: Worker = self as any;
  */
 const elk = new ElkApi();
 
+export interface ConnectionPort {
+  x: number;
+  y: number;
+}
+
 export interface RelativeNumberConnection {
   source?: NumberNode;
   target?: NumberNode;
+  /** Anchor on the source card's left/right border at a field row center. */
+  sourcePort?: ConnectionPort;
+  /** Anchor on the target card's left/right border at a field row center. */
+  targetPort?: ConnectionPort;
   connectionType?: string;
 }
+
+// Keep in sync with RELATION_CONSTANTS.TOP_HEIGHT (56) and FIELD_HEIGHT (32)
+// in packages/editor/src/Relation/PanZoom/LinesDiagram/Lines/constants.ts.
+// The worker bundle cannot import editor UI modules.
+const NODE_TOP_HEIGHT = 56;
+const FIELD_ROW_HEIGHT = 32;
+// Matches NodeRelationFields' symmetric 8px top padding (theme.space.xs).
+const FIELD_AREA_TOP_PADDING = 8;
+// Place port dots just outside the card border so they remain visible and
+// arrowheads (which stop ~2.7px before the target port) never land on a card.
+const PORT_BORDER_OFFSET = 3;
+
+const fieldRowCenterY = (node: NumberNode, fieldIndex?: number): number => {
+  const fieldCount = node.visibleFieldCount ?? node.parserField.args.length;
+  if (
+    fieldIndex === undefined ||
+    fieldIndex < 0 ||
+    fieldIndex >= fieldCount ||
+    fieldCount === 0
+  ) {
+    return node.y;
+  }
+  const cardTop = node.y - node.height / 2;
+  return (
+    cardTop +
+    NODE_TOP_HEIGHT +
+    FIELD_AREA_TOP_PADDING +
+    fieldIndex * FIELD_ROW_HEIGHT +
+    FIELD_ROW_HEIGHT / 2
+  );
+};
+
+/**
+ * Deterministic safety net for residual overlaps (e.g. duplicate node IDs or
+ * print-preview auto-height overrides). Only pairs whose padded rects
+ * intersect are shifted, minimally, so a clean ELK layout is left untouched.
+ */
+const separateOverlappingNodes = (nodes: NumberNode[]): NumberNode[] => {
+  const MARGIN = 8;
+  const result = nodes.map((n) => ({ ...n }));
+  const sorted = [...result].sort(
+    (a, b) => a.x - b.x || a.y - b.y || a.id.localeCompare(b.id)
+  );
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (let i = 0; i < sorted.length; i++) {
+      const a = sorted[i];
+      for (let j = i + 1; j < sorted.length; j++) {
+        const b = sorted[j];
+        const overlapX =
+          a.width / 2 + b.width / 2 + MARGIN - Math.abs(b.x - a.x);
+        const overlapY =
+          a.height / 2 + b.height / 2 + MARGIN - Math.abs(b.y - a.y);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        if (overlapX <= overlapY || b.x === a.x) {
+          b.x += (b.x >= a.x ? 1 : -1) * overlapX;
+        } else {
+          b.y += (b.y >= a.y ? 1 : -1) * overlapY;
+        }
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return result;
+};
 
 export type WorkerEvents = {
   validate: {
@@ -209,24 +284,37 @@ ctx.addEventListener("message", (message) => {
             "elk.direction": "RIGHT",
             "elk.edgeRouting": "POLYLINE",
             "elk.aspectRatio": "2.0f",
+            "elk.spacing.componentComponent": "80.0",
           },
         }
       )
       .then((v) => {
-        // Index ELK children and result nodes by id ONCE instead of
-        // Array.find per node / per connection end. First-occurrence
-        // semantics match Array.find exactly.
+        // Index ELK children by id ONCE instead of Array.find per node.
+        // When ELK returns the same number of children as input nodes, map
+        // positionally so duplicate ids still get distinct coordinates;
+        // otherwise fall back to first-occurrence id lookup.
+        const childrenMatch = v.children?.length === sorted.numberNodes.length;
         const elkChildrenById = new Map<string, ElkNode>();
         v.children?.forEach((c) => {
           if (c.id !== undefined && !elkChildrenById.has(c.id)) {
             elkChildrenById.set(c.id, c);
           }
         });
-        const elkNodes: NumberNode[] = sorted.numberNodes.map((nn) => ({
-          ...nn,
-          x: (elkChildrenById.get(nn.id)?.x || nn.x) + nn.width / 2.0,
-          y: (elkChildrenById.get(nn.id)?.y || nn.y) + nn.height / 2.0,
-        }));
+        const elkNodes = separateOverlappingNodes(
+          sorted.numberNodes.map((nn, index) => {
+            const elkChild = childrenMatch
+              ? v.children?.[index]
+              : elkChildrenById.get(nn.id);
+            return {
+              ...nn,
+              // ELK returns top-left coordinates; nn.x/nn.y are already
+              // centers, so only convert when ELK supplied a child.
+              x: elkChild?.x !== undefined ? elkChild.x + nn.width / 2.0 : nn.x,
+              y:
+                elkChild?.y !== undefined ? elkChild.y + nn.height / 2.0 : nn.y,
+            };
+          })
+        );
         // storeCoordinates(elkNodes, sorted.connections, 20, 0.03);
         const elkNodesById = new Map<string, NumberNode>();
         elkNodes.forEach((el) => {
@@ -234,13 +322,48 @@ ctx.addEventListener("message", (message) => {
             elkNodesById.set(el.id, el);
           }
         });
-        const relativeConnections = sorted.connections.map((connection) => {
-          return {
-            source: elkNodesById.get(connection.source),
-            target: elkNodesById.get(connection.target),
-            connectionType: connection.connectionType,
-          };
-        });
+        // Distribute incoming edges across the target's field rows so
+        // arrowheads don't all stack on a single y coordinate.
+        const incomingPerTarget = new Map<string, number>();
+        const relativeConnections: RelativeNumberConnection[] =
+          sorted.connections.map((connection) => {
+            const source = elkNodesById.get(connection.source);
+            const target = elkNodesById.get(connection.target);
+            if (!source || !target) {
+              return {
+                source,
+                target,
+                connectionType: connection.connectionType,
+              };
+            }
+            // ELK lays out left-to-right (`elk.direction: RIGHT`); back edges
+            // are anchored on the opposite pair of borders so the curve never
+            // has to cross through either card body.
+            const sourceToRight = target.x >= source.x;
+            const sourceBorderX =
+              source.x + (sourceToRight ? source.width / 2 : -source.width / 2);
+            const targetBorderX =
+              target.x + (sourceToRight ? -target.width / 2 : target.width / 2);
+            const targetIncoming = incomingPerTarget.get(target.id) ?? 0;
+            incomingPerTarget.set(target.id, targetIncoming + 1);
+            return {
+              source,
+              target,
+              sourcePort: {
+                x:
+                  sourceBorderX +
+                  (sourceToRight ? PORT_BORDER_OFFSET : -PORT_BORDER_OFFSET),
+                y: fieldRowCenterY(source, connection.sourceFieldIndex),
+              },
+              targetPort: {
+                x:
+                  targetBorderX +
+                  (sourceToRight ? -PORT_BORDER_OFFSET : PORT_BORDER_OFFSET),
+                y: fieldRowCenterY(target, targetIncoming),
+              },
+              connectionType: connection.connectionType,
+            };
+          });
         return {
           nodes: elkNodes,
           connections: relativeConnections,

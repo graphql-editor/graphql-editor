@@ -21,6 +21,8 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
+      - name: Test workspaces
+        run: npm test --ws --if-present
       - name: Build workspaces
         run: npm run build --ws --if-present
       - name: Build landing

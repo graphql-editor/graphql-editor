@@ -5,7 +5,6 @@
   "main": "lib/index.js",
   "type": "module",
   "scripts": {
-    "dev": "tsc --watch",
     "start": "rimraf lib && rimraf tsconfig.tsbuildinfo && tsc --build && node lib/index.js"
   },
   "author": "",

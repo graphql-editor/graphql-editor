@@ -26,7 +26,7 @@ const SubNodeContainer = styled.div`
   left: 0;
   top: 0;
   position: absolute;
-  padding: 3.5rem 2rem;
+  padding: ${({ theme }) => theme.space.xxl} ${({ theme }) => theme.space.xl};
   height: 100%;
 `;
 
@@ -53,6 +53,8 @@ export const Graf: React.FC<{ node: ParserField }> = ({ node }) => {
     updateNode,
     activeNode,
     redo,
+    removeNode,
+    isLibrary,
   } = useTreesState();
   const { setEditMode } = useRelationsState();
   const { mount } = useIO();
@@ -62,9 +64,28 @@ export const Graf: React.FC<{ node: ParserField }> = ({ node }) => {
     const keyEvents = mount({
       [KeyboardActions.Undo]: undo,
       [KeyboardActions.Redo]: redo,
+      [KeyboardActions.Delete]: () => {
+        if (readonly || !activeNode || isLibrary(activeNode)) return;
+        removeNode(activeNode);
+        setEditMode("");
+        setSelectedNodeId({ source: "relation", value: undefined });
+      },
     });
     return keyEvents.dispose;
-  }, [snapshots, tree, selectedNodeId?.value?.id, readonly, mount, undo, redo]);
+  }, [
+    snapshots,
+    tree,
+    selectedNodeId?.value?.id,
+    readonly,
+    mount,
+    undo,
+    redo,
+    activeNode,
+    isLibrary,
+    removeNode,
+    setEditMode,
+    setSelectedNodeId,
+  ]);
 
   const exit = () => {
     setEditMode("");
@@ -177,7 +198,7 @@ export const Graf: React.FC<{ node: ParserField }> = ({ node }) => {
           />
         </DraggableProvider>
         {selectedNodeId?.justCreated && (
-          <CreateActions justify="end" gap="1rem">
+          <CreateActions justify="end">
             <Button
               variant="neutral"
               onClick={(e) => {
@@ -215,5 +236,6 @@ export const Graf: React.FC<{ node: ParserField }> = ({ node }) => {
 };
 
 const CreateActions = styled(Stack)`
-  padding: 1rem 0;
+  padding: ${({ theme }) => theme.space.md} 0;
+  gap: ${({ theme }) => theme.space.md};
 `;

@@ -13,6 +13,7 @@ import {
 } from "@/Graf/Node/components/Menu";
 import { dataIt } from "@/Models";
 import { InteractiveButton } from "@/shared/components/Interactive";
+import { getNodePillColors } from "@/gshared/theme/MainTheme";
 
 interface NodeInterfaceProps {
   onDelete: () => void;
@@ -21,16 +22,38 @@ interface NodeInterfaceProps {
   isLocked?: boolean;
 }
 
-const NodeInterfaceBlock = styled(InteractiveButton)<{ isLocked?: boolean }>`
-  padding: 0.25rem 0.5rem;
-  color: ${({ theme }) => theme.colors.interface};
+const PillKind = styled.span`
+  font-family: ${({ theme }) => theme.fontFamily};
   font-size: ${({ theme }) => theme.fontSize.caption};
-  border-radius: ${(p) => p.theme.border.primary.radius};
-  position: relative;
-  border: 1px solid currentColor;
+  font-weight: 600;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: inherit;
+`;
+
+const NodeInterfaceBlock = styled(InteractiveButton)`
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.xs};
+  min-height: ${({ theme }) => theme.space.xl};
+  padding: ${({ theme }) => theme.space.xxs} ${({ theme }) => theme.space.xs};
+  color: ${({ theme }) =>
+    getNodePillColors(theme, "interface", 0.16).foreground};
+  font-family: ${({ theme }) => theme.fontFamilySans};
+  font-size: ${({ theme }) => theme.fontSize.caption};
+  font-weight: 500;
+  line-height: 16px;
+  border-radius: ${({ theme }) => theme.border.primary.radius};
+  border: 1px solid
+    ${({ theme }) => getNodePillColors(theme, "interface", 0.16).border};
+  background-color: ${({ theme }) =>
+    getNodePillColors(theme, "interface", 0.16).tint};
+  transition: ${transition};
   &:hover {
-    border: 1px ${({ isLocked }) => (isLocked ? "solid" : "dashed")}
-      currentColor;
+    border-color: ${({ theme }) =>
+      getNodePillColors(theme, "interface", 0.16).accent};
   }
 `;
 
@@ -58,6 +81,7 @@ export const NodeInterface: React.FC<NodeInterfaceProps> = ({
             setMenuOpen(true);
           }}
         >
+          <PillKind>IF</PillKind>
           {children}
         </NodeInterfaceBlock>
       )}
@@ -91,18 +115,27 @@ interface CreateNodeInterfaceProps {
   node: ParserField;
 }
 const CreateNodeInterfaceBlock = styled(InteractiveButton)`
-  padding: 0.25rem 0.5rem;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.xs};
+  min-height: ${({ theme }) => theme.space.xl};
+  padding: ${({ theme }) => theme.space.xxs} ${({ theme }) => theme.space.xs};
+  font-family: ${({ theme }) => theme.fontFamilySans};
   font-size: ${({ theme }) => theme.fontSize.caption};
-  color: ${({ theme }) => theme.text.default};
-  border-radius: ${(p) => p.theme.radius}px;
-  position: relative;
-  border: 1px dashed currentColor;
+  font-weight: 500;
+  line-height: 16px;
+  color: ${({ theme }) =>
+    getNodePillColors(theme, "interface", 0.16).foreground};
+  border-radius: ${({ theme }) => theme.border.primary.radius};
+  border: 1px solid
+    ${({ theme }) => getNodePillColors(theme, "interface", 0.16).border};
+  background-color: ${({ theme }) =>
+    getNodePillColors(theme, "interface", 0.16).tint};
   transition: ${transition};
-  svg {
-    fill: ${({ theme }) => theme.colors.interface};
-  }
-  :hover {
-    color: ${({ theme }) => theme.colors.interface};
+  &:hover {
+    border-color: ${({ theme }) =>
+      getNodePillColors(theme, "interface", 0.16).accent};
   }
 `;
 
@@ -127,7 +160,8 @@ export const CreateNodeInterface: React.FC<CreateNodeInterfaceProps> = ({
             setMenuOpen(true);
           }}
         >
-          Implement interface
+          <PillKind>+</PillKind>
+          <span>Implement interface</span>
         </CreateNodeInterfaceBlock>
       )}
     >

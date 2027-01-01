@@ -47,9 +47,10 @@ export const Relation: React.FC<{
             activationKeys: ctrlToZoom ? ["Control", "OS", "Meta"] : [],
             step: 0.03,
           }}
-          minScale={0.1}
+          minScale={0.05}
           limitToBounds={false}
           zoomAnimation={{ disabled: true }}
+          doubleClick={{ disabled: true }}
         >
           <PanZoom
             hide={isFocus}
@@ -77,9 +78,10 @@ export const Relation: React.FC<{
                   step: 0.03,
                 }}
                 panning={{ velocityDisabled: false }}
-                minScale={0.1}
+                minScale={0.05}
                 limitToBounds={false}
                 zoomAnimation={{ disabled: true }}
+                doubleClick={{ disabled: true }}
               >
                 <PanZoom
                   title={title}
@@ -92,6 +94,13 @@ export const Relation: React.FC<{
           <AnimatePresence>
             {!!editMode && activeNode && <Graf node={activeNode} />}
           </AnimatePresence>
+          {!!editMode && activeNode && (
+            <ControlsClickShield
+              aria-hidden="true"
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+            />
+          )}
         </>
       ) : (
         <AnimatePresence>
@@ -138,4 +147,18 @@ const FocusOverlay = styled.div`
   position: absolute;
   left: 0;
   top: 0;
+`;
+
+const ControlsClickShield = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Matches the 56px ControlsBar height (TopBar is 60px elsewhere). PanZoom's ControlsWrapper is inert while
+     ActiveNode is open, so its stopPropagation never runs and clicks on the
+     dimmed bar get retargeted to Graf's full-canvas exit overlay. Sitting
+     above that overlay absorbs bar clicks without removing inert or breaking
+     click-outside-to-exit everywhere else. */
+  height: 56px;
+  z-index: ${({ theme }) => theme.zIndex.floating};
 `;

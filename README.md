@@ -1,19 +1,22 @@
 <p align="center">
-  <img src="assets/logo.gif">
+  <img src="assets/logo.gif" alt="GraphQL Editor logo">
 </p>
+<h1 align="center">GraphQL Editor</h1>
+<p align="center">Visual GraphQL Schema Designer &amp; IDE for React / TypeScript</p>
 <h3 align="center">Graph sorcery, that makes reading GraphQL schemas easier!</h3>
 <div align="center">
 
+[![CI](https://github.com/graphql-editor/graphql-editor/actions/workflows/pr.yml/badge.svg)](https://github.com/graphql-editor/graphql-editor/actions/workflows/pr.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge&label=license)](https://github.com/graphql-editor/graphql-editor/blob/master/LICENSE.md)
 [![stars](https://img.shields.io/github/stars/graphql-editor/graphql-editor?style=for-the-badge&label=stars)](https://github.com/graphql-editor/graphql-editor/stargazers)
 [![npm](https://img.shields.io/npm/v/graphql-editor.svg?style=for-the-badge)](https://www.npmjs.com/package/graphql-editor)
 [![npm downloads](https://img.shields.io/npm/dt/graphql-editor.svg?style=for-the-badge)](https://www.npmjs.com/package/graphql-editor)
-[![Twitter](https://img.shields.io/twitter/follow/GraphQLEditor?label=follow&logo=twitter&style=for-the-badge)](https://twitter.com/GraphQLEditor)
+[![Discord](https://img.shields.io/badge/discord-join%20chat-5865F2?logo=discord&style=for-the-badge)](https://discord.gg/wVcZdmd)
 
-**[Website](https://graphqleditor.com)**&nbsp;&nbsp;|&nbsp;&nbsp;**[Documentation](https://graphqleditor.com/docs)**&nbsp;&nbsp;|&nbsp;&nbsp;**[Discord](https://discord.gg/wVcZdmd)**
+**[Website](https://graphqleditor.com)**&nbsp;&nbsp;|&nbsp;&nbsp;**[Documentation](https://graphqleditor.com/docs/)**&nbsp;&nbsp;|&nbsp;&nbsp;**[Changelog](CHANGELOG.md)**&nbsp;&nbsp;|&nbsp;&nbsp;**[Discord](https://discord.gg/wVcZdmd)**
 
 <p align="center">
-  <img src="assets/main.gif">
+  <img src="assets/main.gif" alt="GraphQL Editor visual schema diagram and Monaco code IDE demo">
 </p>
 </div>
 
@@ -31,6 +34,7 @@ With GraphQL Editor you can create visual diagrams without writing any code or p
 
 ## Table of contents
 
+- [Why GraphQL Editor](#why-graphql-editor)
 - [How It Works](#how-it-works)
 - [🚀 Features](#-features)
 - [Installation](#installation)
@@ -48,11 +52,23 @@ With GraphQL Editor you can create visual diagrams without writing any code or p
   - [GraphQLGqlEditor Component Props](#graphqlgqleditor-component-props)
   - [GraphQL Embedded Readonly Editor](#graphql-embedded-readonly-editor)
 - [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
 - [Support](#support)
 - [About Us](#about-us)
 - [Underlying Parsing Technology](#underlying-parsing-technology)
 - [GraphQL Tutorials](#graphql-tutorials)
 - [License](#license)
+
+<br />
+
+## Why GraphQL Editor
+
+GraphQL Editor is a **visual GraphQL schema designer** and **React GraphQL editor** for designing, inspecting, and validating schemas in one place:
+
+- **SDL diagram and GraphQL visualizer:** turn GraphQL SDL into an interactive node graph, or connect visual blocks to generate SDL code automatically.
+- **Monaco IDE with GraphQL schema validation:** edit SDL and GraphQL queries side by side with syntax highlighting and Web Worker-powered validation via [`graphql-editor-worker`](#graphql-editor-worker-api).
+- **Built for React / TypeScript:** embed the typed `<GraphQLEditor />` component in your app, with theming and synchronized selection between the graph and the code pane.
+- **Compare and document schemas:** diff schemas at the AST level and generate Markdown documentation from GraphQL descriptions.
 
 <br />
 
@@ -624,13 +640,33 @@ Use `--legacy-peer-deps` (or the equivalent `.npmrc` setting) because some trans
 
 <br />
 
+## FAQ
+
+**Is GraphQL Editor a visual GraphQL schema designer or a code editor?**
+
+Both. The graph canvas is a GraphQL visualizer for drawing and exploring an SDL diagram, while the built-in Monaco IDE lets you write SDL and GraphQL queries directly. Changes stay synchronized in both directions.
+
+**Can I embed a React GraphQL editor in my application?**
+
+Yes. Install `graphql-editor` and render `<GraphQLEditor />` (or `<EmbeddedGraphQLEditor />` for a read-only diagram). See [Installation](#installation) and [GraphQL SDL Editor](#graphql-sdl-editor).
+
+**How does GraphQL schema validation work?**
+
+Validation, SDL parsing, token lookup, and graph layout run off the main thread in a Web Worker provided by `graphql-editor-worker`; see [Worker setup](#worker-setup).
+
+**Where can I try the live demo and documentation?**
+
+Visit [graphqleditor.com](https://graphqleditor.com/), the [documentation](https://graphqleditor.com/docs/), or the [changelog](CHANGELOG.md) for release notes.
+
+<br />
+
 ## Support
 
 For support and help, join our [Discord Channel](https://discord.gg/wVcZdmd).
 
-## <span><img src="https://github.com/user-attachments/assets/3a9c2be0-99dc-4a91-a506-834022adccae" width=24px></span>&nbsp;&nbsp;About Us
+## About Us
 
-We are devs and contributors to the GraphQL ecosystem with a lot of experience. We want to enter Vendure to create developer-friendly e-commerce solutions that don't rely on clunky and outdated stuff like Shopify's Liquid wrapped with JavaScript.
+We are developers and contributors to the GraphQL ecosystem with a lot of experience building open-source tools for visual schema design and developer workflows.
 
 **Authors:**
 
@@ -650,8 +686,9 @@ GraphQL-Editor parsing is based on underlying [Zeus](https://github.com/graphql-
 
 To learn more about how to use GraphQL, we recommend:
 
-- [Interactive GraphQL Tutorial](https://app.graphqleditor.com/?step=intro)
-- [GraphQL Blog](https://blog.graphqleditor.com/)
+- [Interactive GraphQL Tutorial](https://graphqleditor.com/graphql/)
+- [Open the free GraphQL Editor](https://graphqleditor.com/editor/)
+- [GraphQL Blog](https://graphqleditor.com/blog/)
 
 <br />
 

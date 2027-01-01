@@ -1,6 +1,21 @@
 # graphql-editor-worker
 
+[![npm](https://img.shields.io/npm/v/graphql-editor-worker.svg)](https://www.npmjs.com/package/graphql-editor-worker)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
+
 Companion Web Worker package for [`graphql-editor`](https://www.npmjs.com/package/graphql-editor). It performs GraphQL schema validation, SDL/tree parsing, syntax token lookup, and graph layout (ELK/d3) off the main thread. It is installed automatically as a dependency of `graphql-editor`, so you typically use it as a transitive dependency rather than installing it directly.
+
+This Web Worker powers GraphQL schema validation and SDL diagram layout for the [visual GraphQL schema designer](https://graphqleditor.com/editor/); see the [GraphQL Editor documentation](https://graphqleditor.com/docs/) for the full React / TypeScript API.
+
+## Contents
+
+- [Installation](#installation)
+- [Webpack 5 worker requirement](#webpack-5-worker-requirement)
+- [Public API](#public-api)
+  - [`GraphQLEditorWorker`](#graphqleditorworker)
+  - [Exported types](#exported-types)
+- [Documentation](#documentation)
+- [License](#license)
 
 ## Installation
 

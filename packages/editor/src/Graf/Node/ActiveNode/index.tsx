@@ -32,6 +32,7 @@ import { DraggableProvider, useDraggable } from "@/Graf/state/draggable";
 import { useRelationsState } from "@/state/containers";
 import { Tooltip } from "@aexol-studio/styling-system";
 import { dataIt } from "@/Models";
+import { nodeSurface } from "@/gshared/theme/MainTheme";
 
 interface NodeProps {
   node: ParserField;
@@ -58,8 +59,6 @@ const OpenedNode = styled.div`
 
 const MainNodeArea = styled.div`
   position: relative;
-  transition: border-color 0.25s ease-in-out;
-  border-color: ${({ theme }) => `${theme.divider.main}`};
   flex: 1;
   display: flex;
   flex-flow: column nowrap;
@@ -78,22 +77,22 @@ const MainNodeArea = styled.div`
   }
 `;
 
-const NodeContainer = styled.div`
+const NodeContainer = styled.div<{ nodeType?: string }>`
   /* position: relative; */
   break-inside: avoid;
   min-width: 24rem;
   max-height: 100%;
-  background-color: ${({ theme }) => theme.neutrals.L5};
+  ${({ theme, nodeType }) => nodeSurface({ theme, nodeType, selected: true })}
   display: flex;
   flex-flow: column nowrap;
   border-radius: ${(p) => p.theme.border.primary.radius};
   pointer-events: all;
-  border: 1px solid ${({ theme }) => `${theme.divider.main}`};
 `;
 
 const NodeFieldsContainer = styled.div`
   overflow-y: auto;
   flex: 1;
+  padding-top: ${({ theme }) => theme.space.xs};
 `;
 
 const NodeFields = styled.div``;
@@ -102,26 +101,25 @@ const DirectivePlacements = styled.div`
   max-width: 100%;
   display: flex;
   flex-flow: row wrap;
-  overflow-x: scroll;
-  align-items: flex-start;
-  padding: 1rem;
-  gap: 1rem;
+  overflow-x: auto;
+  align-items: center;
+  padding: ${({ theme }) => theme.space.md};
+  gap: ${({ theme }) => theme.space.xs};
   border-bottom: 1px solid ${({ theme }) => theme.divider.main};
 `;
 const NodeInterfaces = styled.div<{ isHidden?: boolean }>`
   display: ${({ isHidden }) => (isHidden ? "none" : "flex")};
   max-width: 100%;
   flex-flow: row wrap;
-  overflow-x: auto;
-  gap: 1rem;
-  align-items: flex-start;
-  padding: 1rem;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.xs};
+  padding: ${({ theme }) => theme.space.md};
   border-bottom: 1px solid ${({ theme }) => theme.divider.main};
 `;
 
 const DndContainer = styled.div`
   &.drag-over {
-    padding-top: 30px;
+    padding-top: ${({ theme }) => theme.space.xl};
   }
 `;
 
@@ -141,11 +139,11 @@ const NodeArea = styled.div`
   min-width: 80%;
   left: 30%;
   position: absolute;
-  padding: 3.5rem 2rem;
+  padding: ${({ theme }) => theme.space.xxl} ${({ theme }) => theme.space.xl};
   height: 100%;
 `;
 export const NodeName = styled.div`
-  margin-right: 10px;
+  margin-right: ${({ theme }) => theme.space.xs};
   color: ${({ theme }) => theme.text.active};
   user-select: none;
 `;
@@ -154,9 +152,9 @@ export const NodeType = styled.div`
   margin-right: auto;
 `;
 
-const EditableTitle: React.CSSProperties = {
-  fontWeight: 500,
-};
+const NodeBottomSpacer = styled.div`
+  margin-bottom: ${({ theme }) => theme.space.xs};
+`;
 
 export const ActiveNode: React.FC<NodeProps> = ({
   node,
@@ -242,7 +240,7 @@ export const ActiveNode: React.FC<NodeProps> = ({
   return (
     <NodeContainer
       {...dataIt("activeNode")}
-      className={`NodeBackground-${getTypeName(node.type.fieldType)}`}
+      nodeType={getTypeName(node.type.fieldType)}
       onWheel={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
@@ -347,18 +345,10 @@ export const ActiveNode: React.FC<NodeProps> = ({
         {libraryNode && <FromLibrary>External library</FromLibrary>}
         <NodeTitle>
           <NodeName>
-            {parentNode && (
-              <EditableText
-                style={EditableTitle}
-                value={`${parentNode.node.name}.`}
-              />
-            )}
-            {isLocked && (
-              <EditableText style={EditableTitle} value={node.name} />
-            )}
+            {parentNode && <EditableText value={`${parentNode.node.name}.`} />}
+            {isLocked && <EditableText value={node.name} />}
             {!isLocked && (
               <EditableText
-                style={EditableTitle}
                 value={node.name}
                 exclude={Object.keys(parentTypes).filter(
                   (pt) => pt !== node.name
@@ -522,19 +512,32 @@ export const ActiveNode: React.FC<NodeProps> = ({
           </NodeFields>
         </NodeFieldsContainer>
       </MainNodeArea>
-      <div style={{ marginBottom: "1rem" }} />
+      <NodeBottomSpacer />
     </NodeContainer>
   );
 };
 
 const NodeTitle = styled.div`
+  box-sizing: border-box;
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  height: 56px;
   color: ${({ theme }) => theme.text.default};
-  padding: 1rem;
+  padding: 0 ${({ theme }) => theme.space.md};
+  background-color: var(--node-header, ${({ theme }) => theme.neutrals.L5});
+  border-bottom: 1px solid
+    var(--node-border, ${({ theme }) => theme.divider.main});
+  font-size: ${({ theme }) => theme.fontSize.display};
+  font-weight: 500;
+  line-height: 32px;
   user-select: none;
+
+  // Type keyword link follows the 24/14/12 header hierarchy.
+  a {
+    font-size: ${({ theme }) => theme.fontSize.body};
+  }
 `;
 
 const FromLibrary = styled(NodeTitle)`
-  padding: 1rem 1rem 0;
+  border-bottom: 0;
 `;

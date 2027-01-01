@@ -1,17 +1,33 @@
 {
   "name": "graphql-editor",
-  "version": "7.4.0",
+  "version": "7.5.0",
   "private": false,
   "license": "MIT",
-  "description": "Visual node editor for GraphQL",
+  "description": "Visual GraphQL schema designer and Monaco-based IDE for React / TypeScript",
   "homepage": "https://graphqleditor.com",
+  "author": "Artur Czemiel",
+  "funding": "https://aexol.com/",
+  "keywords": [
+    "graphql",
+    "graphql-editor",
+    "visual-editor",
+    "schema",
+    "sdl",
+    "diagram",
+    "visualizer",
+    "schema-designer",
+    "ide",
+    "react",
+    "typescript",
+    "monaco",
+    "schema-validation"
+  ],
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "scripts": {
     "build": "rimraf lib tsconfig.build.tsbuildinfo && tsc --build tsconfig.build.json && tsc-alias -p tsconfig.build.json",
     "start": "concurrently \"tsc --build tsconfig.build.json --watch\" \"tsc-alias -p tsconfig.build.json --watch\"",
     "test": "jest",
-    "updatedeps": "npm i graphql-js-tree@latest",
     "lint": "eslint \"./src/**/*.{ts,tsx}\" --fix && prettier --write \"./src/**/*.{ts,tsx}\""
   },
   "repository": {
@@ -36,8 +52,6 @@
     "@aexol-studio/styling-system": "^0.2.26",
     "@emotion/react": "^11.9.3",
     "@emotion/styled": "^11.9.3",
-    "color2k": "^1.2.4",
-    "diff": "^5.1.0",
     "file-saver": "^2.0.5",
     "framer-motion": "^11.18.2",
     "fuzzyjs": "^5.0.1",
@@ -52,14 +66,6 @@
     "remarkable": "^2.0.1",
     "unstated-next": "^1.1.0",
     "yup": "^1.3.3"
-  },
-  "config": {
-    "commitizen": {
-      "path": "./node_modules/cz-conventional-changelog"
-    }
-  },
-  "devDependencies": {
-    "@types/diff": "^5.0.2"
   },
   "sideEffects": false,
   "files": [
